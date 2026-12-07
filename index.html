@@ -4157,6 +4157,279 @@
       renderCurrentTab();
       initFirebaseSync();
     });
+ <!-- =========================================================
+       STAY UP 외부 공유 기능 (카카오톡 · 이메일 · 현황 보고 · 접속 QR)
+       ========================================================= -->
+  <script>
+    (function () {
+      let shareMode = 'invite'; // 'invite' | 'status'
+
+      function getAppUrl() {
+        return window.location.origin + window.location.pathname;
+      }
+
+      // 현재 앱의 실시간 장비 목록을 안전하게 가져오기
+      function getLiveEquipmentList() {
+        try {
+          if (typeof state !== 'undefined' && Array.isArray(state.equipment)) return state.equipment;
+          if (window.state && Array.isArray(window.state.equipment)) return window.state.equipment;
+          if (typeof equipment !== 'undefined' && Array.isArray(equipment)) return equipment;
+          for (let i = 0; i < localStorage.length; i++) {
+            const val = localStorage.getItem(localStorage.key(i));
+            if (val && val.includes('"equipment"')) {
+              const parsed = JSON.parse(val);
+              if (parsed && Array.isArray(parsed.equipment)) return parsed.equipment;
+            }
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      // 공유할 제목 및 본문 텍스트 생성
+      function buildSharePayload(mode) {
+        const url = getAppUrl();
+        const now = new Date();
+        const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        if (mode === 'status') {
+          const list = getLiveEquipmentList();
+          const total = list.length;
+          const avail = list.filter(e => e.status === '보관 중' || e.status === 'available').length;
+          const outList = list.filter(e => e.status === '불출' || e.status === '대여' || e.status === '출동 불출' || e.status === 'checked_out');
+          const repairList = list.filter(e => e.status === '수리·점검' || e.status === '수리' || e.status === 'maintenance');
+          const rate = total > 0 ? Math.round((avail / total) * 100) : 0;
+
+          let text = `[전북소방 드론팀 STAY UP 장비 현황 보고]\n`;
+          text += `기준시각: ${timeStr}\n`;
+          text += `• 전체 장비: ${total}점 (가동률 ${rate}%)\n`;
+          text += `• 보관 중: ${avail}점 / 불출·대여: ${outList.length}점 / 수리·점검: ${repairList.length}점\n`;
+
+          if (outList.length > 0) {
+            text += `\n[현재 불출·미반납 장비]\n`;
+            outList.forEach(item => {
+              const who = item.currentHolder || item.borrower || '담당자 미지정';
+              const purpose = item.currentPurpose ? ` (${item.currentPurpose})` : '';
+              text += `- ${item.name} : ${who}${purpose}\n`;
+            });
+          } else {
+            text += `\n[현재 불출·미반납 장비] 없음 (전 장비 보관 중)\n`;
+          }
+
+          if (repairList.length > 0) {
+            text += `\n[수리·점검 필요 장비]\n`;
+            repairList.forEach(item => {
+              text += `- ${item.name} (${item.id || ''})\n`;
+            });
+          }
+
+          text += `\n🔗 실시간 확인: ${url}`;
+          return {
+            title: `[STAY UP] 전북소방 드론팀 장비 현황 보고 (${timeStr})`,
+            text: text,
+            url: url
+          };
+        }
+
+        // 기본: 앱 설치 및 초대 링크 공유
+        const inviteText =
+          `🚒 [전북소방 드론팀] STAY UP 장비 관리 앱 안내\n\n` +
+          `🔗 접속 주소: ${url}\n\n` +
+          `📱 홈 화면 앱 설치 방법\n` +
+          `• 안드로이드(크롬): 우측 상단 ⋮ → [홈 화면에 추가] → [설치]\n` +
+          `• 아이폰(사파리): 하단 공유(□↑) → [홈 화면에 추가]\n\n` +
+          `※ 카카오톡 내 브라우저에서는 QR 카메라가 제한될 수 있으므로 크롬/사파리로 열어 설치해 주세요.`;
+
+        return {
+          title: 'STAY UP - 전북소방 드론팀 장비 관리 앱',
+          text: inviteText,
+          url: url
+        };
+      }
+
+      // 토스트 알림 헬퍼
+      function notifyShare(msg) {
+        if (typeof showToast === 'function') {
+          showToast(msg);
+        } else {
+          alert(msg);
+        }
+      }
+
+      // 1) 카카오톡 / 스마트폰 기본 외부 앱 공유
+      window.stayUpNativeShare = async function () {
+        const payload = buildSharePayload(shareMode);
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: payload.title,
+              text: payload.text,
+              url: shareMode === 'invite' ? payload.url : undefined
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        // PC 등 Web Share 미지원 브라우저에서는 자동 복사
+        window.stayUpCopyShare();
+      };
+
+      // 2) 이메일 앱으로 바로 보내기
+      window.stayUpEmailShare = function () {
+        const payload = buildSharePayload(shareMode);
+        const mailto = `mailto:?subject=${encodeURIComponent(payload.title)}&body=${encodeURIComponent(payload.text)}`;
+        window.location.href = mailto;
+      };
+
+      // 3) 클립보드 복사
+      window.stayUpCopyShare = async function () {
+        const payload = buildSharePayload(shareMode);
+        try {
+          await navigator.clipboard.writeText(payload.text);
+          notifyShare('📋 공유 내용이 복사되었습니다! 카카오톡이나 메일에 붙여넣기 하세요.');
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = payload.text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          notifyShare('📋 공유 내용이 복사되었습니다! 카카오톡이나 메일에 붙여넣기 하세요.');
+        }
+      };
+
+      // 4) 현장 접속 QR 팝업 열기
+      window.stayUpOpenUrlQr = function () {
+        const existing = document.getElementById('stayup-url-qr-modal');
+        if (existing) existing.remove();
+
+        const url = getAppUrl();
+        const modal = document.createElement('div');
+        modal.id = 'stayup-url-qr-modal';
+        modal.className = 'fixed inset-0 z-[120] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.innerHTML = `
+          <div class="bg-white rounded-2xl w-full max-w-xs p-5 text-center shadow-2xl space-y-3 animate-slide-up">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">📱 STAY UP 앱 접속 QR</h3>
+              <button type="button" onclick="document.getElementById('stayup-url-qr-modal').remove()"
+                class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-bold hover:bg-slate-200">✕</button>
+            </div>
+            <p class="text-[11px] text-slate-500">대원 스마트폰 카메라로 스캔하면 바로 접속됩니다.</p>
+            <div id="stayup-url-qr-box" class="flex items-center justify-center p-3 bg-slate-50 rounded-xl border border-slate-200 min-h-[204px]"></div>
+            <div class="text-[10px] text-slate-400 break-all bg-slate-50 px-2.5 py-1.5 rounded-lg">${url}</div>
+            <button type="button" onclick="window.stayUpCopyShare()"
+              class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800">
+              📋 초대 문구 · 링크 복사
+            </button>
+          </div>
+        `;
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.remove();
+        });
+        document.body.appendChild(modal);
+
+        const qrBox = document.getElementById('stayup-url-qr-box');
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(qrBox, { text: url, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+        } else {
+          qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}" alt="앱 QR" class="w-44 h-44" />`;
+        }
+      };
+
+      // 공유 모드 전환 ('invite' <-> 'status')
+      window.stayUpSetShareMode = function (mode) {
+        shareMode = mode;
+        const btnInvite = document.getElementById('stayup-mode-invite');
+        const btnStatus = document.getElementById('stayup-mode-status');
+        const preview = document.getElementById('stayup-share-preview');
+        if (!btnInvite || !btnStatus || !preview) return;
+
+        if (mode === 'invite') {
+          btnInvite.className = 'flex-1 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white transition';
+          btnStatus.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
+        } else {
+          btnStatus.className = 'flex-1 py-2 rounded-lg text-xs font-extrabold bg-red-600 text-white transition';
+          btnInvite.className = 'flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
+        }
+        preview.textContent = buildSharePayload(mode).text;
+      };
+
+      // 관리/등록 탭 감지 시 외부 공유 카드 자동 삽입
+      function injectShareCardIfAdmin() {
+        if (document.getElementById('stayup-share-card')) return;
+        const mainEl = document.querySelector('main') || document.getElementById('main-content');
+        if (!mainEl) return;
+
+        const txt = mainEl.textContent || '';
+        const isAdminTab =
+          (typeof currentTab !== 'undefined' && currentTab === 'admin') ||
+          (typeof state !== 'undefined' && state.currentTab === 'admin') ||
+          txt.includes('등록 장비 관리');
+
+        if (!isAdminTab) return;
+
+        const targetContainer = mainEl.firstElementChild || mainEl;
+        const card = document.createElement('section');
+        card.id = 'stayup-share-card';
+        card.className = 'bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3 mb-4';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <span>📤</span> 외부 공유 (카톡 · 메일 · QR)
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">앱 링크 또는 실시간 장비 현황을 외부로 즉시 전송합니다.</p>
+            </div>
+            <button type="button" onclick="window.stayUpOpenUrlQr()"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold whitespace-nowrap shrink-0">
+              📱 접속 QR
+            </button>
+          </div>
+
+          <div class="flex gap-1.5 p-1 bg-slate-100 rounded-xl">
+            <button id="stayup-mode-invite" type="button" onclick="window.stayUpSetShareMode('invite')"
+              class="flex-1 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white transition">
+              🔗 앱 초대 링크
+            </button>
+            <button id="stayup-mode-status" type="button" onclick="window.stayUpSetShareMode('status')"
+              class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+              📊 실시간 현황 보고
+            </button>
+          </div>
+
+          <pre id="stayup-share-preview"
+            class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 whitespace-pre-wrap break-all max-h-28 overflow-y-auto font-sans leading-relaxed"></pre>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="window.stayUpNativeShare()"
+              class="py-2.5 px-2 rounded-xl bg-[#FEE500] hover:bg-[#FADA0A] text-[#191919] text-xs font-extrabold shadow-sm active:scale-[0.98] transition whitespace-nowrap">
+              💬 카톡·공유
+            </button>
+            <button type="button" onclick="window.stayUpEmailShare()"
+              class="py-2.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm active:scale-[0.98] transition whitespace-nowrap">
+              ✉️ 이메일
+            </button>
+            <button type="button" onclick="window.stayUpCopyShare()"
+              class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold shadow-sm active:scale-[0.98] transition whitespace-nowrap">
+              📋 복사
+            </button>
+          </div>
+        `;
+
+        targetContainer.prepend(card);
+        window.stayUpSetShareMode(shareMode);
+      }
+
+      // 탭 전환 시 자동 감지
+      const observer = new MutationObserver(() => {
+        injectShareCardIfAdmin();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      window.addEventListener('load', injectShareCardIfAdmin);
+      setTimeout(injectShareCardIfAdmin, 400);
+    })();
   </script>
 </body>
 </html>
