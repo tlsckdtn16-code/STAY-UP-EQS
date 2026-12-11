@@ -4493,12 +4493,11 @@
     })();
   </script>
  <!-- =========================================================================
-       STAY UP 데스크탑 1안 (엔터프라이즈 통합 어드민형) 안전 패치 v2
+       STAY UP 데스크탑 1안 (엔터프라이즈 통합 어드민형) 완전 수정본 v3
        - 1024px 미만(스마트폰): 기존 모바일 UI 100% 유지
-       - 1024px 이상(PC/태블릿 가로): 좌측 사이드바 + 엑셀형 테이블 자동 전환
-       - 모든 로직 try/catch 보호로 PIN 로그인(1190) 및 기존 기능 절대 방해 안 함
+       - 1024px 이상(PC): 자체 전용 CSS + 이벤트 위임으로 깔끔한 정렬 & 100% 클릭 보장
        ========================================================================= -->
-  <style>
+  <style id="stayup-desktop-v3-style">
     #desktop-sidebar,
     #desktop-topbar {
       display: none !important;
@@ -4508,87 +4507,547 @@
       flex-direction: column;
       flex: 1 1 0%;
       min-width: 0;
+      width: 100%;
     }
 
     @media (min-width: 1024px) {
       body {
         background-color: #F1F5F9 !important;
+        margin: 0;
       }
 
+      /* 로그인 잠금 화면 중앙 카드 정돈 */
       #pin-lock-screen {
         z-index: 9999 !important;
       }
       #pin-lock-screen > div {
         max-width: 380px !important;
         background: rgba(15, 23, 42, 0.94);
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        border-radius: 1.5rem;
-        padding: 2rem 1.75rem;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 24px;
+        padding: 32px 28px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
       }
 
-      #app-shell {
+      /* 앱 쉘: 전체 가로 확장 */
+      #app-shell:not(.hidden) {
         max-width: none !important;
         width: 100% !important;
         margin: 0 !important;
+        display: flex !important;
         flex-direction: row !important;
         min-height: 100vh !important;
         box-shadow: none !important;
         background-color: #F1F5F9 !important;
       }
 
+      /* 모바일 전용 상단바 / 하단바 숨김 */
       #app-shell > header,
       #app-shell > nav {
         display: none !important;
       }
 
+      /* 좌측 다크 네이비 사이드바 */
       #desktop-sidebar {
         display: flex !important;
         flex-direction: column;
-        width: 248px;
-        min-height: 100vh;
+        width: 252px;
+        min-width: 252px;
+        height: 100vh;
         position: sticky;
         top: 0;
-        height: 100vh;
-        background-color: #0F172A;
+        background: #0F172A;
         color: #FFFFFF;
         border-right: 1px solid #1E293B;
-        flex-shrink: 0;
         z-index: 40;
+        box-sizing: border-box;
       }
+      .dt-brand {
+        padding: 20px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-bottom: 1px solid #1E293B;
+      }
+      .dt-brand-logo {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: #DC2626;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+      }
+      .dt-brand-title {
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        margin: 0;
+      }
+      .dt-brand-sub {
+        font-size: 11px;
+        color: #94A3B8;
+        margin: 4px 0 0;
+      }
+      .dt-nav-list {
+        padding: 14px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+        overflow-y: auto;
+      }
+      .dt-nav-btn {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #94A3B8;
+        font-size: 13px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        text-align: left;
+      }
+      .dt-nav-btn:hover {
+        background: rgba(30, 41, 59, 0.75);
+        color: #F8FAFC;
+      }
+      .dt-nav-btn.is-active {
+        background: #1E293B;
+        color: #FFFFFF;
+        border-color: #334155;
+        box-shadow: inset 3px 0 0 #DC2626;
+      }
+      .dt-nav-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .dt-nav-divider {
+        height: 1px;
+        background: #1E293B;
+        margin: 10px 4px;
+      }
+      .dt-nav-qr {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 12px;
+        border: none;
+        background: #DC2626;
+        color: #FFFFFF;
+        font-size: 13px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .dt-nav-qr:hover { background: #B91C1C; }
+      .dt-side-badge {
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 800;
+        background: #334155;
+        color: #E2E8F0;
+      }
+      .dt-side-badge.is-red {
+        background: #DC2626;
+        color: #FFFFFF;
+      }
+      .dt-side-footer {
+        padding: 14px;
+        border-top: 1px solid #1E293B;
+        background: rgba(15, 23, 42, 0.9);
+      }
+      .dt-user-box {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .dt-user-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 999px;
+        background: #334155;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+      .dt-user-name {
+        font-size: 13px;
+        font-weight: 800;
+        color: #FFFFFF;
+        margin: 0;
+      }
+      .dt-user-sub {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 3px;
+        font-size: 11px;
+        color: #94A3B8;
+      }
+      .dt-footer-btns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .dt-footer-btn {
+        padding: 7px 8px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #1E293B;
+        color: #E2E8F0;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .dt-footer-btn:hover { background: #334155; }
 
+      /* 상단 글로벌 탑바 */
       #desktop-topbar {
         display: flex !important;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
+        gap: 16px;
         position: sticky;
         top: 0;
         z-index: 30;
-        background-color: rgba(255, 255, 255, 0.96);
+        height: 64px;
+        background: #FFFFFF;
         border-bottom: 1px solid #E2E8F0;
-        padding: 0.75rem 1.75rem;
+        padding: 0 28px;
+        box-sizing: border-box;
+      }
+      .dt-search-wrap {
+        position: relative;
+        flex: 1;
+        max-width: 480px;
+      }
+      .dt-search-icon {
+        position: absolute;
+        left: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 13px;
+        pointer-events: none;
+      }
+      .dt-search-input {
+        width: 100%;
+        height: 38px;
+        padding: 0 14px 0 36px;
+        border-radius: 10px;
+        border: 1px solid #E2E8F0;
+        background: #F1F5F9;
+        font-size: 13px;
+        color: #0F172A;
+        outline: none;
+        box-sizing: border-box;
+      }
+      .dt-search-input:focus {
+        background: #FFFFFF;
+        border-color: #DC2626;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+      }
+      .dt-top-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
       }
 
+      /* 메인 콘텐츠 컨테이너 */
       #main-content {
-        padding: 1.5rem 1.75rem 2.5rem !important;
+        padding: 24px 28px 40px !important;
         max-width: 1440px;
         width: 100%;
         margin: 0 auto;
+        box-sizing: border-box;
+        overflow-x: visible !important;
+      }
+
+      /* 공용 그리드 & 카드 */
+      .dt-stack { display: flex; flex-direction: column; gap: 20px; }
+      .dt-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .dt-kpi-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      }
+      .dt-kpi-card.is-dark {
+        background: #0F172A;
+        border-color: #0F172A;
+        color: #FFFFFF;
+      }
+      .dt-kpi-label { font-size: 12px; font-weight: 700; color: #64748B; margin: 0; }
+      .dt-kpi-card.is-dark .dt-kpi-label { color: #94A3B8; }
+      .dt-kpi-val { font-size: 26px; font-weight: 900; margin: 4px 0 0; line-height: 1.1; }
+      .dt-kpi-sub { font-size: 12px; font-weight: 700; color: #94A3B8; margin-left: 4px; }
+      .dt-kpi-ico {
+        width: 44px; height: 44px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 20px; flex-shrink: 0;
+      }
+
+      .dt-main-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: 20px;
+        align-items: start;
+      }
+      .dt-two-col {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        align-items: start;
+      }
+      .dt-three-col {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .dt-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        overflow: hidden;
+      }
+      .dt-card-pad { padding: 20px; }
+      .dt-card-head {
+        padding: 15px 20px;
+        border-bottom: 1px solid #F1F5F9;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .dt-card-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: #0F172A;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .dt-count-pill {
+        padding: 2px 9px;
+        border-radius: 999px;
+        background: #F1F5F9;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      /* 엑셀형 데이터 테이블 */
+      .dt-table-wrap { width: 100%; overflow-x: auto; }
+      .dt-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 13px;
+      }
+      .dt-table thead th {
+        background: #F8FAFC;
+        border-bottom: 1px solid #E2E8F0;
+        padding: 11px 14px;
+        font-size: 11px;
+        font-weight: 800;
+        color: #64748B;
+        white-space: nowrap;
+      }
+      .dt-table tbody td {
+        padding: 12px 14px;
+        border-bottom: 1px solid #F1F5F9;
+        color: #1E293B;
+        vertical-align: middle;
+      }
+      .dt-table tbody tr:last-child td { border-bottom: none; }
+      .dt-table tbody tr:hover { background: #F8FAFC; }
+      .dt-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: #64748B; white-space: nowrap; }
+      .dt-nowrap { white-space: nowrap; }
+      .dt-right { text-align: right; }
+
+      /* 버튼 스타일 */
+      .dt-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 12px;
+        border-radius: 9px;
+        border: 1px solid transparent;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.14s ease;
+      }
+      .dt-btn-sm { padding: 5px 10px; font-size: 11px; border-radius: 8px; }
+      .dt-btn-red { background: #DC2626; color: #FFFFFF; }
+      .dt-btn-red:hover { background: #B91C1C; }
+      .dt-btn-green { background: #059669; color: #FFFFFF; }
+      .dt-btn-green:hover { background: #047857; }
+      .dt-btn-navy { background: #0F172A; color: #FFFFFF; }
+      .dt-btn-navy:hover { background: #1E293B; }
+      .dt-btn-blue { background: #2563EB; color: #FFFFFF; }
+      .dt-btn-blue:hover { background: #1D4ED8; }
+      .dt-btn-kakao { background: #FEE500; color: #191919; }
+      .dt-btn-kakao:hover { background: #FADA0A; }
+      .dt-btn-gray { background: #F1F5F9; color: #334155; border-color: #E2E8F0; }
+      .dt-btn-gray:hover { background: #E2E8F0; }
+      .dt-btn-soft-amber { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
+      .dt-btn-soft-indigo { background: #EEF2FF; color: #3730A3; border-color: #C7D2FE; }
+      .dt-btn-soft-red { background: #FEF2F2; color: #DC2626; border-color: #FECACA; }
+      .dt-btn-soft-green { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+
+      /* 필터 칩 */
+      .dt-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .dt-chip {
+        padding: 5px 11px;
+        border-radius: 8px;
+        border: 1px solid #E2E8F0;
+        background: #F8FAFC;
+        color: #475569;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .dt-chip.is-active {
+        background: #0F172A;
+        color: #FFFFFF;
+        border-color: #0F172A;
+      }
+
+      /* 우측 퀵 패널 */
+      .dt-alert-box {
+        background: #FFFBEB;
+        border: 1px solid #FDE68A;
+        border-radius: 16px;
+        padding: 16px;
+      }
+      .dt-alert-item {
+        background: #FFFFFF;
+        border: 1px solid #FDE68A;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-top: 8px;
+        cursor: pointer;
+      }
+      .dt-alert-item:hover { background: #FEF3C7; }
+      .dt-feed-item {
+        padding-left: 10px;
+        border-left: 3px solid #10B981;
+        margin-top: 10px;
+        font-size: 12px;
+      }
+      .dt-feed-item.is-out { border-left-color: #DC2626; }
+      .dt-quick-tile {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 16px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .dt-quick-tile:hover { border-color: #94A3B8; }
+      .dt-share-pre {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 12px;
+        color: #334155;
+        white-space: pre-wrap;
+        word-break: break-all;
+        max-height: 120px;
+        overflow-y: auto;
+        font-family: inherit;
+        margin: 0;
+        line-height: 1.5;
+      }
+      .dt-member-list {
+        max-height: 380px;
+        overflow-y: auto;
+        border: 1px solid #F1F5F9;
+        border-radius: 12px;
+      }
+      .dt-member-row {
+        padding: 11px 14px;
+        border-bottom: 1px solid #F1F5F9;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .dt-member-row:last-child { border-bottom: none; }
+      .dt-member-row:hover { background: #F8FAFC; }
+      .dt-empty {
+        padding: 40px 20px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: #94A3B8;
       }
     }
   </style>
 
-  <script>
+  <script id="stayup-desktop-v3-script">
     (function () {
       const DESKTOP_BP = 1024;
       let dtLastIsDesktop = window.innerWidth >= DESKTOP_BP;
+      let dtSearchVal = '';
+      let dtCatFilter = '전체';
+      let dtLogFilter = '전체';
+      let dtShareModeLocal = 'invite';
 
       function isDesktopView() {
         return window.innerWidth >= DESKTOP_BP;
       }
 
-      // ---- 안전 참조 헬퍼 (버전/로딩 타이밍 차이로 인한 오류 원천 차단) ----
+      // ---- 안전한 전역 함수/상태 접근 ----
+      function dtCall(fnName, ...args) {
+        try {
+          if (typeof window[fnName] === 'function') {
+            return window[fnName](...args);
+          }
+        } catch (err) {
+          console.warn(`[STAY UP Desktop] ${fnName} 호출 오류:`, err);
+        }
+        // 폴백: 모바일 네비게이션 버튼 클릭
+        if (fnName === 'switchTab' && args[0]) {
+          const btn = document.querySelector(`#app-shell > nav button[data-tab="${args[0]}"]`);
+          if (btn) btn.click();
+        }
+      }
+
       function safeState() {
         try {
           if (typeof state !== 'undefined' && state) return state;
@@ -4606,11 +5065,11 @@
         return 'home';
       }
 
-      function safeEsc(v) {
+      function esc(v) {
         if (typeof escapeHtml === 'function') return escapeHtml(v);
         return String(v == null ? '' : v)
           .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       }
 
       function safeMe() {
@@ -4622,23 +5081,17 @@
       }
 
       function safeIsManager() {
-        try {
-          if (typeof isManager === 'function') return !!isManager();
-        } catch (e) {}
+        try { if (typeof isManager === 'function') return !!isManager(); } catch (e) {}
         return true;
       }
 
       function safeIsTopAdmin() {
-        try {
-          if (typeof isTopAdmin === 'function') return !!isTopAdmin();
-        } catch (e) {}
+        try { if (typeof isTopAdmin === 'function') return !!isTopAdmin(); } catch (e) {}
         return true;
       }
 
       function safeCanEditMember(id) {
-        try {
-          if (typeof canEditMember === 'function') return !!canEditMember(id);
-        } catch (e) {}
+        try { if (typeof canEditMember === 'function') return !!canEditMember(id); } catch (e) {}
         return safeIsManager();
       }
 
@@ -4649,100 +5102,86 @@
 
       function safeStatusBadge(status) {
         if (typeof getStatusBadgeHtml === 'function') return getStatusBadgeHtml(status);
-        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${safeEsc(status)}</span>`;
+        return `<span style="padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800;background:#F1F5F9;color:#334155;">${esc(status)}</span>`;
       }
 
       function safeAuthBadge(auth, light) {
         if (!light && typeof getAuthorityBadgeHtml === 'function') return getAuthorityBadgeHtml(auth);
         if (light && typeof getAuthorityLightBadgeHtml === 'function') return getAuthorityLightBadgeHtml(auth);
-        return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-700 text-slate-200">${safeEsc(auth || '일반')}</span>`;
+        return `<span style="padding:2px 6px;border-radius:6px;font-size:10px;font-weight:800;background:#334155;color:#E2E8F0;">${esc(auth || '일반')}</span>`;
       }
 
       function safeParentSet(id) {
-        try {
-          if (typeof getParentSetOf === 'function') return getParentSetOf(id);
-        } catch (e) {}
+        try { if (typeof getParentSetOf === 'function') return getParentSetOf(id); } catch (e) {}
         return null;
       }
 
       function safeCats() {
-        try {
-          if (typeof CATEGORIES !== 'undefined' && Array.isArray(CATEGORIES)) return CATEGORIES;
-        } catch (e) {}
+        try { if (typeof CATEGORIES !== 'undefined' && Array.isArray(CATEGORIES)) return CATEGORIES; } catch (e) {}
         return ['기체', '관제시스템', '통신시스템', '배터리', '임무장비', '조종기', '부자재', '소모품', '기타'];
       }
 
       function safeSetCats() {
-        try {
-          if (typeof SET_CAPABLE_CATEGORIES !== 'undefined' && Array.isArray(SET_CAPABLE_CATEGORIES)) return SET_CAPABLE_CATEGORIES;
-        } catch (e) {}
+        try { if (typeof SET_CAPABLE_CATEGORIES !== 'undefined' && Array.isArray(SET_CAPABLE_CATEGORIES)) return SET_CAPABLE_CATEGORIES; } catch (e) {}
         return ['기체', '관제시스템', '통신시스템'];
       }
 
-      // 1. 데스크탑 전용 DOM(좌측 사이드바 + 상단 글로벌 바) 안전 주입
+      // ---- 1. 데스크탑 쉘 마운트 ----
       function mountDesktopShell() {
         try {
           const appShell = document.getElementById('app-shell');
-          const mainEl = document.getElementById('main-content');
+          const mainEl = document.getElementById('main-content') || document.querySelector('main');
           if (!appShell || !mainEl || document.getElementById('desktop-sidebar')) return;
           if (mainEl.parentNode !== appShell) return;
 
           const sidebar = document.createElement('aside');
           sidebar.id = 'desktop-sidebar';
           sidebar.innerHTML = `
-            <div class="p-5 flex items-center gap-3 border-b border-slate-800">
-              <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-xl shadow-md shrink-0">🚒</div>
-              <div class="min-w-0">
-                <h1 class="text-base font-extrabold tracking-tight leading-none">STAY UP</h1>
-                <p class="text-[11px] text-slate-400 mt-1 truncate">전북소방 드론팀 통합 관리</p>
+            <div class="dt-brand">
+              <div class="dt-brand-logo">🚒</div>
+              <div>
+                <h1 class="dt-brand-title">STAY UP</h1>
+                <p class="dt-brand-sub">전북소방 드론팀 통합 관리</p>
               </div>
             </div>
 
-            <nav class="p-3 space-y-1 flex-1 text-xs font-bold overflow-y-auto">
-              <button type="button" data-dt-tab="home" onclick="switchTab('home')"
-                class="dt-nav-btn w-full px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition text-left">
-                <span class="text-base">🏠</span><span>통합 대시보드</span>
+            <div class="dt-nav-list">
+              <button type="button" class="dt-nav-btn" data-dt-action="switchTab" data-dt-tab="home">
+                <span class="dt-nav-left"><span>🏠</span><span>통합 대시보드</span></span>
               </button>
-              <button type="button" data-dt-tab="list" onclick="switchTab('list')"
-                class="dt-nav-btn w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between transition text-left">
-                <span class="flex items-center gap-2.5"><span class="text-base">🚁</span><span>장비 목록 관리</span></span>
-                <span id="dt-side-equip-cnt" class="px-1.5 py-0.5 rounded-md bg-slate-800 text-[10px] font-extrabold text-slate-300">0</span>
+              <button type="button" class="dt-nav-btn" data-dt-action="switchTab" data-dt-tab="list">
+                <span class="dt-nav-left"><span>🚁</span><span>장비 목록 관리</span></span>
+                <span id="dt-side-equip-cnt" class="dt-side-badge">0</span>
               </button>
-              <button type="button" data-dt-tab="logs" onclick="switchTab('logs')"
-                class="dt-nav-btn w-full px-3.5 py-2.5 rounded-xl flex items-center gap-2.5 transition text-left">
-                <span class="text-base">📋</span><span>불출·반납 대장</span>
+              <button type="button" class="dt-nav-btn" data-dt-action="switchTab" data-dt-tab="logs">
+                <span class="dt-nav-left"><span>📋</span><span>불출·반납 대장</span></span>
               </button>
-              <button type="button" data-dt-tab="admin" onclick="switchTab('admin')"
-                class="dt-nav-btn w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between transition text-left">
-                <span class="flex items-center gap-2.5"><span class="text-base">⚙️</span><span>관리 · 등록 · 공유</span></span>
-                <span id="dt-side-pending-cnt" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-[10px] font-extrabold text-white">0</span>
+              <button type="button" class="dt-nav-btn" data-dt-action="switchTab" data-dt-tab="admin">
+                <span class="dt-nav-left"><span>⚙️</span><span>관리 · 등록 · 공유</span></span>
+                <span id="dt-side-pending-cnt" class="dt-side-badge is-red" style="display:none;">0</span>
               </button>
 
-              <div class="pt-3 mt-3 border-t border-slate-800/80 space-y-1">
-                <button type="button" onclick="openMembersModal()"
-                  class="w-full px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800/80 flex items-center gap-2.5 transition text-left">
-                  <span class="text-base">👥</span><span>대원 정보 · 개인기체</span>
-                </button>
-                <button type="button" onclick="openQrScannerModal()"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-red-600/90 hover:bg-red-600 text-white flex items-center gap-2.5 transition text-left shadow-sm">
-                  <span class="text-base">📷</span><span>즉시 QR 스캔</span>
-                </button>
-              </div>
-            </nav>
+              <div class="dt-nav-divider"></div>
 
-            <div class="p-4 border-t border-slate-800 bg-slate-900/70 space-y-2.5">
-              <div id="dt-sidebar-user" class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center text-base shrink-0">👨‍🚒</div>
-                <div class="min-w-0 flex-1">
-                  <p class="text-xs font-extrabold text-white truncate">로그인 대기</p>
-                  <p class="text-[10px] text-slate-400 truncate">-</p>
+              <button type="button" class="dt-nav-btn" data-dt-action="openMembersModal">
+                <span class="dt-nav-left"><span>👥</span><span>대원 정보 · 개인기체</span></span>
+              </button>
+              <button type="button" class="dt-nav-qr" data-dt-action="openQrScannerModal">
+                <span>📷</span><span>즉시 QR 스캔</span>
+              </button>
+            </div>
+
+            <div class="dt-side-footer">
+              <div id="dt-sidebar-user" class="dt-user-box">
+                <div class="dt-user-avatar">👨‍🚒</div>
+                <div style="min-width:0;flex:1;">
+                  <p class="dt-user-name">로그인 대기</p>
+                  <div class="dt-user-sub">-</div>
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button type="button" onclick="lockApp(true)"
-                  class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 transition">🔄 대원 전환</button>
-                <button type="button" onclick="lockApp(false)"
-                  class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 transition">🔒 잠금</button>
+              <div class="dt-footer-btns">
+                <button type="button" class="dt-footer-btn" data-dt-action="switchMember">🔄 대원 전환</button>
+                <button type="button" class="dt-footer-btn" data-dt-action="lockScreen">🔒 잠금</button>
               </div>
             </div>
           `;
@@ -4753,28 +5192,15 @@
           const topbar = document.createElement('div');
           topbar.id = 'desktop-topbar';
           topbar.innerHTML = `
-            <div class="flex items-center gap-3 flex-1 max-w-lg">
-              <div class="relative flex-1">
-                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
-                <input id="dt-global-search" type="text"
-                  oninput="window.dtHandleGlobalSearch(this.value)"
-                  placeholder="장비명, ID, 담당 대원, 보관위치 빠른 검색..."
-                  class="w-full bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-3.5 py-2 text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500 transition" />
-              </div>
+            <div class="dt-search-wrap">
+              <span class="dt-search-icon">🔍</span>
+              <input id="dt-global-search" type="text" class="dt-search-input"
+                placeholder="장비명, ID, 담당 대원, 보관위치 빠른 검색..." />
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button id="dt-sync-pill" type="button" onclick="openFirebaseModal()"
-                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-extrabold text-slate-700 transition whitespace-nowrap">
-                💾 로컬 저장 모드
-              </button>
-              <button type="button" onclick="openMembersModal()"
-                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition whitespace-nowrap">
-                👥 대원 조회
-              </button>
-              <button type="button" onclick="openQrScannerModal()"
-                class="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">
-                📷 QR 스캔
-              </button>
+            <div class="dt-top-actions">
+              <button id="dt-sync-pill" type="button" class="dt-btn dt-btn-gray" data-dt-action="openFirebaseModal">💾 로컬 저장 모드</button>
+              <button type="button" class="dt-btn dt-btn-gray" data-dt-action="openMembersModal">👥 대원 조회</button>
+              <button type="button" class="dt-btn dt-btn-red" data-dt-action="openQrScannerModal">📷 QR 스캔</button>
             </div>
           `;
 
@@ -4782,34 +5208,26 @@
           appShell.insertBefore(rightWrap, mainEl);
           rightWrap.appendChild(topbar);
           rightWrap.appendChild(mainEl);
+
+          const searchInp = document.getElementById('dt-global-search');
+          if (searchInp) {
+            searchInp.addEventListener('input', function () {
+              dtSearchVal = this.value;
+              const tab = safeTab();
+              if (tab === 'list') updateListTable();
+              else if (tab === 'logs') updateLogsTable();
+              else if (tab === 'admin') updateAdminTable();
+              else if (dtSearchVal.trim()) {
+                dtCall('switchTab', 'list');
+              }
+            });
+          }
         } catch (err) {
           console.warn('[STAY UP Desktop] mountDesktopShell 오류:', err);
         }
       }
 
-      window.dtHandleGlobalSearch = function (val) {
-        try {
-          const tab = safeTab();
-          if (tab === 'list') {
-            if (typeof listSearchQuery !== 'undefined') listSearchQuery = val;
-            window.dtUpdateListTable();
-          } else if (tab === 'logs') {
-            if (typeof logsSearchQuery !== 'undefined') logsSearchQuery = val;
-            window.dtUpdateLogsTable();
-          } else if (tab === 'admin') {
-            if (typeof adminSearchQuery !== 'undefined') adminSearchQuery = val;
-            window.dtUpdateAdminTable();
-          } else if (val.trim()) {
-            if (typeof listSearchQuery !== 'undefined') listSearchQuery = val;
-            if (typeof switchTab === 'function') switchTab('list');
-            const inp = document.getElementById('dt-global-search');
-            if (inp) { inp.value = val; inp.focus(); }
-          }
-        } catch (err) {
-          console.warn('[STAY UP Desktop] search 오류:', err);
-        }
-      };
-
+      // ---- 2. 사이드바 & 탑바 상태 동기화 ----
       function syncDesktopChrome() {
         try {
           const tab = safeTab();
@@ -4817,13 +5235,8 @@
           const eqList = Array.isArray(st.equipment) ? st.equipment : [];
           const memList = Array.isArray(st.members) ? st.members : [];
 
-          document.querySelectorAll('.dt-nav-btn').forEach(btn => {
-            const active = btn.dataset.dtTab === tab;
-            btn.className = `dt-nav-btn w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between transition text-left ${
-              active
-                ? 'bg-slate-800 text-white border border-slate-700 shadow-sm'
-                : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100'
-            }`;
+          document.querySelectorAll('#desktop-sidebar .dt-nav-btn[data-dt-tab]').forEach(btn => {
+            btn.classList.toggle('is-active', btn.dataset.dtTab === tab);
           });
 
           const cntEl = document.getElementById('dt-side-equip-cnt');
@@ -4834,9 +5247,9 @@
           if (pendEl) {
             if (pend > 0 && safeIsManager()) {
               pendEl.textContent = pend;
-              pendEl.classList.remove('hidden');
+              pendEl.style.display = 'inline-block';
             } else {
-              pendEl.classList.add('hidden');
+              pendEl.style.display = 'none';
             }
           }
 
@@ -4844,12 +5257,12 @@
           const me = safeMe();
           if (userBox && me) {
             userBox.innerHTML = `
-              <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center text-base shrink-0">👨‍🚒</div>
-              <div class="min-w-0 flex-1">
-                <p class="text-xs font-extrabold text-white truncate">${safeEsc(me.rank)} ${safeEsc(me.name)}</p>
-                <div class="flex items-center gap-1 mt-0.5">
+              <div class="dt-user-avatar">👨‍🚒</div>
+              <div style="min-width:0;flex:1;">
+                <p class="dt-user-name">${esc(me.rank)} ${esc(me.name)}</p>
+                <div class="dt-user-sub">
                   ${safeAuthBadge(me.authority, false)}
-                  ${me.role ? `<span class="text-[10px] text-slate-400 truncate">${safeEsc(me.role)}</span>` : ''}
+                  ${me.role ? `<span>${esc(me.role)}</span>` : ''}
                 </div>
               </div>
             `;
@@ -4859,16 +5272,16 @@
           const syncSt = typeof fbSyncStatus !== 'undefined' ? fbSyncStatus : 'local';
           if (syncPill) {
             if (syncSt === 'live') {
-              syncPill.className = 'px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-extrabold text-emerald-700 transition whitespace-nowrap';
+              syncPill.className = 'dt-btn dt-btn-soft-green';
               syncPill.textContent = '🟢 Firebase 실시간 연동';
             } else if (syncSt === 'connecting') {
-              syncPill.className = 'px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-extrabold text-amber-700 whitespace-nowrap';
+              syncPill.className = 'dt-btn dt-btn-soft-amber';
               syncPill.textContent = '🟡 클라우드 연결 중...';
             } else if (syncSt === 'error') {
-              syncPill.className = 'px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-xs font-extrabold text-red-700 whitespace-nowrap';
+              syncPill.className = 'dt-btn dt-btn-soft-red';
               syncPill.textContent = '🔴 동기화 오류 (확인)';
             } else {
-              syncPill.className = 'px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-extrabold text-slate-700 transition whitespace-nowrap';
+              syncPill.className = 'dt-btn dt-btn-gray';
               syncPill.textContent = '💾 로컬 저장 모드';
             }
           }
@@ -4877,7 +5290,8 @@
         }
       }
 
-      function renderDesktopKpiRow() {
+      // ---- 3. 공통 컴포넌트 (KPI 보드 / 우측 퀵 패널) ----
+      function renderKpiRow() {
         const eq = Array.isArray(safeState().equipment) ? safeState().equipment : [];
         const total = eq.length;
         const avail = eq.filter(e => e.status === '보관 중').length;
@@ -4886,418 +5300,384 @@
         const rate = total > 0 ? Math.round((avail / total) * 100) : 0;
 
         return `
-          <div class="grid grid-cols-4 gap-4">
-            <div class="bg-[#0F172A] text-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+          <div class="dt-kpi-grid">
+            <div class="dt-kpi-card is-dark">
               <div>
-                <p class="text-[11px] font-bold text-slate-400">실시간 출동 가동률</p>
-                <p class="text-2xl font-black mt-1">${rate}%</p>
+                <p class="dt-kpi-label">실시간 출동 가동률</p>
+                <p class="dt-kpi-val">${rate}%</p>
               </div>
-              <div class="w-11 h-11 rounded-xl bg-slate-800 flex items-center justify-center text-xl">⚡</div>
+              <div class="dt-kpi-ico" style="background:#1E293B;">⚡</div>
             </div>
-            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center justify-between">
+            <div class="dt-kpi-card">
               <div>
-                <p class="text-[11px] font-bold text-slate-500">보관 중 (출동 가능)</p>
-                <p class="text-2xl font-black text-emerald-600 mt-1">${avail} <span class="text-xs font-bold text-slate-400">/ ${total}</span></p>
+                <p class="dt-kpi-label">보관 중 (출동 가능)</p>
+                <p class="dt-kpi-val" style="color:#059669;">${avail}<span class="dt-kpi-sub">/ ${total}</span></p>
               </div>
-              <div class="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center text-xl">✅</div>
+              <div class="dt-kpi-ico" style="background:#ECFDF5;">✅</div>
             </div>
-            <div class="bg-white rounded-2xl p-4 border border-red-200/80 shadow-sm flex items-center justify-between">
+            <div class="dt-kpi-card" style="border-color:#FECACA;">
               <div>
-                <p class="text-[11px] font-bold text-slate-500">현재 출동·대여</p>
-                <p class="text-2xl font-black text-red-600 mt-1">${outCnt} <span class="text-xs font-bold text-slate-400">건</span></p>
+                <p class="dt-kpi-label">현재 출동·대여</p>
+                <p class="dt-kpi-val" style="color:#DC2626;">${outCnt}<span class="dt-kpi-sub">건</span></p>
               </div>
-              <div class="w-11 h-11 rounded-xl bg-red-50 flex items-center justify-center text-xl">🚨</div>
+              <div class="dt-kpi-ico" style="background:#FEF2F2;">🚨</div>
             </div>
-            <div class="bg-white rounded-2xl p-4 border border-amber-200/80 shadow-sm flex items-center justify-between">
+            <div class="dt-kpi-card" style="border-color:#FDE68A;">
               <div>
-                <p class="text-[11px] font-bold text-slate-500">수리·점검 필요</p>
-                <p class="text-2xl font-black text-amber-600 mt-1">${repairCnt} <span class="text-xs font-bold text-slate-400">건</span></p>
+                <p class="dt-kpi-label">수리·점검 필요</p>
+                <p class="dt-kpi-val" style="color:#D97706;">${repairCnt}<span class="dt-kpi-sub">건</span></p>
               </div>
-              <div class="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center text-xl">🔧</div>
+              <div class="dt-kpi-ico" style="background:#FFFBEB;">🔧</div>
             </div>
           </div>
         `;
       }
 
-      function renderDesktopQuickPanel() {
+      function renderQuickPanel() {
         const st = safeState();
         const repairs = (st.equipment || []).filter(e => e.status === '수리·점검');
         const logs = (st.logs || []).slice(0, 6);
         return `
-          <div class="space-y-4">
-            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <h3 class="text-xs font-extrabold text-amber-900">⚠️ 수리·점검 알림 (${repairs.length})</h3>
-                <span class="text-[10px] font-bold text-amber-700">오사용 주의</span>
+          <div class="dt-stack" style="gap:16px;">
+            <div class="dt-alert-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <strong style="font-size:13px;color:#78350F;">⚠️ 수리·점검 알림 (${repairs.length})</strong>
+                <span style="font-size:11px;font-weight:700;color:#B45309;">오사용 주의</span>
               </div>
-              ${repairs.length === 0 ? `<p class="text-xs text-amber-800/80">모든 장비가 정상 가동 상태입니다.</p>` : repairs.map(r => `
-                <div onclick="openEquipDetailModal('${safeEsc(r.id)}')" class="bg-white rounded-xl p-2.5 border border-amber-200/80 cursor-pointer hover:bg-amber-50/40 transition space-y-0.5">
-                  <p class="text-xs font-extrabold text-slate-900 truncate">${safeIcon(r.category)} ${safeEsc(r.name)}</p>
-                  <p class="text-[11px] text-amber-800 truncate">${safeEsc(r.currentPurpose || '점검 필요')}</p>
+              ${repairs.length === 0 ? `<p style="font-size:12px;color:#92400E;margin:8px 0 0;">모든 장비가 정상 가동 상태입니다.</p>` : repairs.map(r => `
+                <div class="dt-alert-item" data-dt-action="openEquipDetailModal" data-dt-id="${esc(r.id)}">
+                  <div style="font-size:12px;font-weight:800;color:#0F172A;">${safeIcon(r.category)} ${esc(r.name)}</div>
+                  <div style="font-size:11px;color:#92400E;margin-top:3px;">${esc(r.currentPurpose || '점검 필요')}</div>
                 </div>
               `).join('')}
             </div>
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
-              <div class="flex items-center justify-between">
-                <h3 class="text-xs font-extrabold text-slate-900">🕒 실시간 불출·반납 피드</h3>
-                <button type="button" onclick="switchTab('logs')" class="text-[11px] font-bold text-slate-400 hover:text-slate-700">전체 →</button>
+            <div class="dt-card dt-card-pad">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <strong style="font-size:13px;color:#0F172A;">🕒 실시간 불출·반납 피드</strong>
+                <button type="button" class="dt-btn dt-btn-sm dt-btn-gray" data-dt-action="switchTab" data-dt-tab="logs">전체 →</button>
               </div>
-              ${logs.length === 0 ? `<p class="text-xs text-slate-400">최근 기록이 없습니다.</p>` : `
-                <div class="space-y-2.5">
-                  ${logs.map(l => `
-                    <div class="text-[11px] border-l-2 ${l.type === '불출' ? 'border-red-500' : 'border-emerald-500'} pl-2.5 space-y-0.5">
-                      <div class="flex items-center justify-between gap-1">
-                        <span class="font-extrabold text-slate-800">${safeEsc(l.type)} · ${safeEsc(l.member)}</span>
-                        <span class="text-[10px] text-slate-400 whitespace-nowrap">${safeEsc(l.time)}</span>
-                      </div>
-                      <p class="text-slate-600 truncate">${safeEsc(l.equipName)}</p>
-                    </div>
-                  `).join('')}
+              ${logs.length === 0 ? `<p style="font-size:12px;color:#94A3B8;margin:12px 0 0;">최근 기록이 없습니다.</p>` : logs.map(l => `
+                <div class="dt-feed-item ${l.type === '불출' ? 'is-out' : ''}">
+                  <div style="display:flex;justify-content:space-between;gap:6px;">
+                    <strong style="color:#0F172A;">${esc(l.type)} · ${esc(l.member)}</strong>
+                    <span style="font-size:10px;color:#94A3B8;white-space:nowrap;">${esc(l.time)}</span>
+                  </div>
+                  <div style="color:#475569;margin-top:2px;">${esc(l.equipName)}</div>
                 </div>
-              `}
+              `).join('')}
             </div>
           </div>
         `;
       }
 
-      function renderDesktopHome() {
+      // ---- 4. 탭별 데스크탑 화면 렌더러 ----
+      function renderHome() {
         const st = safeState();
         const outList = (st.equipment || []).filter(e => e.status === '출동 불출' || e.status === '불출' || e.status === '대여');
         const pendingCnt = (st.members || []).filter(m => m.status === 'pending').length;
         const manager = safeIsManager();
 
         return `
-          <div class="space-y-5">
-            ${renderDesktopKpiRow()}
-            <div class="grid grid-cols-12 gap-5 items-start">
-              <div class="col-span-8 space-y-5">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                    <h2 class="text-sm font-extrabold text-slate-900">🚨 현재 불출·미반납 장비 (${outList.length})</h2>
-                    <button type="button" onclick="switchTab('list')" class="text-xs font-bold text-red-600 hover:underline">전체 장비 보기 →</button>
+          <div class="dt-stack">
+            ${renderKpiRow()}
+            <div class="dt-main-grid">
+              <div class="dt-stack">
+                <div class="dt-card">
+                  <div class="dt-card-head">
+                    <h2 class="dt-card-title">🚨 현재 불출·미반납 장비 <span class="dt-count-pill">${outList.length}건</span></h2>
+                    <button type="button" class="dt-btn dt-btn-sm dt-btn-gray" data-dt-action="switchTab" data-dt-tab="list">전체 장비 보기 →</button>
                   </div>
-                  ${outList.length === 0 ? `
-                    <div class="p-10 text-center text-xs font-bold text-slate-400">✅ 현재 미반납 장비가 없습니다. 전 장비 정상 보관 중입니다.</div>
-                  ` : `
-                    <table class="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500">
-                          <th class="py-2.5 px-4">장비명 (ID)</th>
-                          <th class="py-2.5 px-3">상태</th>
-                          <th class="py-2.5 px-3">담당 대원</th>
-                          <th class="py-2.5 px-3">출동·훈련 목적</th>
-                          <th class="py-2.5 px-4 text-right">처리</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-slate-100">
-                        ${outList.map(item => `
-                          <tr class="hover:bg-slate-50">
-                            <td onclick="openEquipDetailModal('${safeEsc(item.id)}')" class="py-3 px-4 cursor-pointer">
-                              <p class="font-extrabold text-slate-900">${safeIcon(item.category)} ${safeEsc(item.name)}</p>
-                              <p class="text-[10px] text-slate-400 font-mono">${safeEsc(item.id)} · ${safeEsc(item.currentCheckoutTime || '-')}</p>
-                            </td>
-                            <td class="py-3 px-3">${safeStatusBadge(item.status)}</td>
-                            <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">👤 ${safeEsc(item.currentHolder || '-')}</td>
-                            <td class="py-3 px-3 text-slate-600">${safeEsc(item.currentPurpose || '-')}</td>
-                            <td class="py-3 px-4 text-right whitespace-nowrap">
-                              <button type="button" onclick="openReturnModal('${safeEsc(item.id)}')"
-                                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">✅ 반납</button>
-                            </td>
+                  ${outList.length === 0 ? `<div class="dt-empty">✅ 현재 미반납 장비가 없습니다. 전 장비 정상 보관 중입니다.</div>` : `
+                    <div class="dt-table-wrap">
+                      <table class="dt-table">
+                        <thead>
+                          <tr>
+                            <th>장비명 (ID)</th>
+                            <th>상태</th>
+                            <th>담당 대원</th>
+                            <th>출동·훈련 목적</th>
+                            <th class="dt-right">처리</th>
                           </tr>
-                        `).join('')}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          ${outList.map(item => `
+                            <tr>
+                              <td style="cursor:pointer;" data-dt-action="openEquipDetailModal" data-dt-id="${esc(item.id)}">
+                                <div style="font-weight:800;color:#0F172A;">${safeIcon(item.category)} ${esc(item.name)}</div>
+                                <div class="dt-mono" style="margin-top:2px;">${esc(item.id)} · ${esc(item.currentCheckoutTime || '-')}</div>
+                              </td>
+                              <td class="dt-nowrap">${safeStatusBadge(item.status)}</td>
+                              <td class="dt-nowrap" style="font-weight:700;">👤 ${esc(item.currentHolder || '-')}</td>
+                              <td>${esc(item.currentPurpose || '-')}</td>
+                              <td class="dt-right dt-nowrap">
+                                <button type="button" class="dt-btn dt-btn-sm dt-btn-green" data-dt-action="openReturnModal" data-dt-id="${esc(item.id)}">✅ 반납</button>
+                              </td>
+                            </tr>
+                          `).join('')}
+                        </tbody>
+                      </table>
+                    </div>
                   `}
                 </div>
 
-                <div class="grid grid-cols-3 gap-3.5">
-                  <button type="button" onclick="openMembersModal()" class="bg-white rounded-2xl border border-slate-200 p-4 text-left hover:border-slate-300 shadow-sm transition">
-                    <p class="text-xs font-extrabold text-slate-900">👥 대원 정보 조회</p>
-                    <p class="text-[11px] text-slate-500 mt-1">보유장비 · 개인보유기체 확인</p>
+                <div class="dt-three-col">
+                  <button type="button" class="dt-quick-tile" data-dt-action="openMembersModal">
+                    <div style="font-size:13px;font-weight:800;color:#0F172A;">👥 대원 정보 조회</div>
+                    <div style="font-size:11px;color:#64748B;margin-top:4px;">보유장비 · 개인보유기체 확인</div>
                   </button>
-                  <button type="button" onclick="${manager ? "switchTab('admin')" : "openSignupModal()"}" class="bg-white rounded-2xl border border-slate-200 p-4 text-left hover:border-slate-300 shadow-sm transition">
-                    <p class="text-xs font-extrabold text-slate-900">${manager ? `🛡️ 가입 승인 대기 (${pendingCnt})` : '📝 신규 대원 신청'}</p>
-                    <p class="text-[11px] text-slate-500 mt-1">${manager ? '대기 중인 대원 승인/반려' : '팀원 등록 요청'}</p>
+                  <button type="button" class="dt-quick-tile" data-dt-action="${manager ? 'switchTab' : 'openSignupModal'}" data-dt-tab="admin">
+                    <div style="font-size:13px;font-weight:800;color:#0F172A;">${manager ? `🛡️ 가입 승인 대기 (${pendingCnt})` : '📝 신규 대원 신청'}</div>
+                    <div style="font-size:11px;color:#64748B;margin-top:4px;">${manager ? '대기 중인 대원 승인/반려' : '팀원 등록 요청'}</div>
                   </button>
-                  <button type="button" onclick="exportLogsCsv()" class="bg-white rounded-2xl border border-slate-200 p-4 text-left hover:border-slate-300 shadow-sm transition">
-                    <p class="text-xs font-extrabold text-slate-900">📥 불출대장 엑셀 출력</p>
-                    <p class="text-[11px] text-slate-500 mt-1">전체 불출·반납 CSV 다운로드</p>
+                  <button type="button" class="dt-quick-tile" data-dt-action="exportLogsCsv">
+                    <div style="font-size:13px;font-weight:800;color:#0F172A;">📥 불출대장 엑셀 출력</div>
+                    <div style="font-size:11px;color:#64748B;margin-top:4px;">전체 불출·반납 CSV 다운로드</div>
                   </button>
                 </div>
               </div>
-              <div class="col-span-4">${renderDesktopQuickPanel()}</div>
+              ${renderQuickPanel()}
             </div>
           </div>
         `;
       }
 
-      function renderDesktopListShell() {
+      function renderListShell() {
         const cats = ['전체', ...safeCats()];
-        const curCat = typeof listCategoryFilter !== 'undefined' ? listCategoryFilter : '전체';
         return `
-          <div class="space-y-5">
-            ${renderDesktopKpiRow()}
-            <div class="grid grid-cols-12 gap-5 items-start">
-              <div class="col-span-9 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <h2 class="text-sm font-extrabold text-slate-900">🚁 전체 장비 목록</h2>
-                    <span id="dt-list-cnt" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-extrabold">0</span>
-                  </div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    ${cats.map(cat => `
-                      <button type="button" data-dt-cat="${cat}" onclick="if(typeof listCategoryFilter!=='undefined'){listCategoryFilter='${cat}';} window.dtUpdateListTable();"
-                        class="dt-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${curCat === cat ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${cat}</button>
-                    `).join('')}
+          <div class="dt-stack">
+            ${renderKpiRow()}
+            <div class="dt-main-grid">
+              <div class="dt-card">
+                <div class="dt-card-head">
+                  <h2 class="dt-card-title">🚁 전체 장비 목록 <span id="dt-list-cnt" class="dt-count-pill">0점</span></h2>
+                  <div class="dt-chips">
+                    ${cats.map(c => `<button type="button" class="dt-chip ${dtCatFilter === c ? 'is-active' : ''}" data-dt-action="filterCat" data-dt-cat="${esc(c)}">${esc(c)}</button>`).join('')}
                   </div>
                 </div>
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left border-collapse">
+                <div class="dt-table-wrap">
+                  <table class="dt-table">
                     <thead>
-                      <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500">
-                        <th class="py-2.5 px-4">장비 ID</th>
-                        <th class="py-2.5 px-3">상태</th>
-                        <th class="py-2.5 px-3">장비명 / 대표 세트</th>
-                        <th class="py-2.5 px-3">보관 위치</th>
-                        <th class="py-2.5 px-3">담당 / 최근점검</th>
-                        <th class="py-2.5 px-4 text-right">빠른 처리</th>
+                      <tr>
+                        <th>장비 ID</th>
+                        <th>상태</th>
+                        <th>장비명 / 대표 세트</th>
+                        <th>보관 위치</th>
+                        <th>담당 / 최근점검</th>
+                        <th class="dt-right">빠른 처리</th>
                       </tr>
                     </thead>
-                    <tbody id="dt-list-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                    <tbody id="dt-list-tbody"></tbody>
                   </table>
                 </div>
               </div>
-              <div class="col-span-3">${renderDesktopQuickPanel()}</div>
+              ${renderQuickPanel()}
             </div>
           </div>
         `;
       }
 
-      window.dtUpdateListTable = function () {
-        try {
-          const curCat = typeof listCategoryFilter !== 'undefined' ? listCategoryFilter : '전체';
-          const q = (typeof listSearchQuery !== 'undefined' ? listSearchQuery : '').trim().toLowerCase();
-          document.querySelectorAll('.dt-cat-btn').forEach(b => {
-            const active = b.dataset.dtCat === curCat;
-            b.className = `dt-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-          });
-          const tbody = document.getElementById('dt-list-tbody');
-          const cntEl = document.getElementById('dt-list-cnt');
-          if (!tbody) return;
-
-          const filtered = (safeState().equipment || []).filter(e => {
-            if (curCat !== '전체' && e.category !== curCat) return false;
-            if (!q) return true;
-            return [e.name, e.id, e.serial, e.location, e.category, e.currentHolder].some(v => (v || '').toLowerCase().includes(q));
-          });
-          if (cntEl) cntEl.textContent = `${filtered.length}점`;
-          if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">검색 조건에 맞는 장비가 없습니다.</td></tr>`;
-            return;
-          }
-          tbody.innerHTML = filtered.map(item => {
-            const isOut = item.status === '출동 불출' || item.status === '불출' || item.status === '대여';
-            const parent = safeParentSet(item.id);
-            const setLen = Array.isArray(item.setItems) ? item.setItems.length : 0;
-            return `
-              <tr class="hover:bg-slate-50/90 transition">
-                <td class="py-3 px-4 font-mono text-[11px] font-bold text-slate-500 whitespace-nowrap">${safeEsc(item.id)}</td>
-                <td class="py-3 px-3 whitespace-nowrap">${safeStatusBadge(item.status)}</td>
-                <td onclick="openEquipDetailModal('${safeEsc(item.id)}')" class="py-3 px-3 cursor-pointer">
-                  <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-lg shrink-0 overflow-hidden">
-                      ${item.photo ? `<img src="${item.photo}" alt="" class="w-full h-full object-cover" />` : safeIcon(item.category)}
-                    </div>
-                    <div>
-                      <p class="font-extrabold text-slate-900">${safeEsc(item.name)}</p>
-                      <p class="text-[10px] ${setLen > 0 ? 'font-bold text-indigo-600' : 'text-slate-400'}">
-                        ${setLen > 0 ? `📦 대표 세트 (${setLen}종 묶음)` : (parent ? `🔗 ${safeEsc(parent.name)}` : safeEsc(item.category))}
-                      </p>
+      function updateListTable() {
+        const tbody = document.getElementById('dt-list-tbody');
+        const cntEl = document.getElementById('dt-list-cnt');
+        if (!tbody) return;
+        document.querySelectorAll('.dt-chip[data-dt-cat]').forEach(b => {
+          b.classList.toggle('is-active', b.dataset.dtCat === dtCatFilter);
+        });
+        const q = dtSearchVal.trim().toLowerCase();
+        const filtered = (safeState().equipment || []).filter(e => {
+          if (dtCatFilter !== '전체' && e.category !== dtCatFilter) return false;
+          if (!q) return true;
+          return [e.name, e.id, e.serial, e.location, e.category, e.currentHolder].some(v => (v || '').toLowerCase().includes(q));
+        });
+        if (cntEl) cntEl.textContent = `${filtered.length}점`;
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="dt-empty">검색 조건에 맞는 장비가 없습니다.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = filtered.map(item => {
+          const isOut = item.status === '출동 불출' || item.status === '불출' || item.status === '대여';
+          const parent = safeParentSet(item.id);
+          const setLen = Array.isArray(item.setItems) ? item.setItems.length : 0;
+          return `
+            <tr>
+              <td class="dt-mono">${esc(item.id)}</td>
+              <td class="dt-nowrap">${safeStatusBadge(item.status)}</td>
+              <td style="cursor:pointer;" data-dt-action="openEquipDetailModal" data-dt-id="${esc(item.id)}">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div style="width:36px;height:36px;border-radius:9px;background:#F1F5F9;border:1px solid #E2E8F0;display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden;flex-shrink:0;">
+                    ${item.photo ? `<img src="${item.photo}" alt="" style="width:100%;height:100%;object-fit:cover;" />` : safeIcon(item.category)}
+                  </div>
+                  <div>
+                    <div style="font-weight:800;color:#0F172A;">${esc(item.name)}</div>
+                    <div style="font-size:11px;margin-top:2px;color:${setLen > 0 ? '#4F46E5' : '#94A3B8'};font-weight:${setLen > 0 ? '700' : '500'};">
+                      ${setLen > 0 ? `📦 대표 세트 (${setLen}종 묶음)` : (parent ? `🔗 ${esc(parent.name)}` : esc(item.category))}
                     </div>
                   </div>
-                </td>
-                <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${safeEsc(item.location || '-')}</td>
-                <td class="py-3 px-3 whitespace-nowrap">
-                  ${item.currentHolder
-                    ? `<span class="font-extrabold text-red-700">👤 ${safeEsc(item.currentHolder)}</span>`
-                    : `<span class="text-slate-500">점검 ${safeEsc(item.lastCheck || '-')} · ${item.checkoutCount || 0}회</span>`}
-                </td>
-                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-                  ${isOut
-                    ? `<button type="button" onclick="openReturnModal('${safeEsc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">반납</button>`
-                    : `<button type="button" onclick="openCheckoutModal('${safeEsc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-extrabold">불출</button>`}
-                  <button type="button" onclick="openEquipDetailModal('${safeEsc(item.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">상세</button>
-                </td>
-              </tr>
-            `;
-          }).join('');
-        } catch (err) {
-          console.warn('[STAY UP Desktop] dtUpdateListTable 오류:', err);
-        }
-      };
+                </div>
+              </td>
+              <td class="dt-nowrap">${esc(item.location || '-')}</td>
+              <td class="dt-nowrap">
+                ${item.currentHolder
+                  ? `<strong style="color:#DC2626;">👤 ${esc(item.currentHolder)}</strong>`
+                  : `<span style="color:#64748B;">점검 ${esc(item.lastCheck || '-')} · ${item.checkoutCount || 0}회</span>`}
+              </td>
+              <td class="dt-right dt-nowrap">
+                ${isOut
+                  ? `<button type="button" class="dt-btn dt-btn-sm dt-btn-green" data-dt-action="openReturnModal" data-dt-id="${esc(item.id)}">반납</button>`
+                  : `<button type="button" class="dt-btn dt-btn-sm dt-btn-red" data-dt-action="openCheckoutModal" data-dt-id="${esc(item.id)}">불출</button>`}
+                <button type="button" class="dt-btn dt-btn-sm dt-btn-gray" style="margin-left:4px;" data-dt-action="openEquipDetailModal" data-dt-id="${esc(item.id)}">상세</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
 
-      function renderDesktopLogsShell() {
-        const curType = typeof logsTypeFilter !== 'undefined' ? logsTypeFilter : '전체';
+      function renderLogsShell() {
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
-                <h2 class="text-sm font-extrabold text-slate-900">📋 전체 불출·반납 대장</h2>
-                <span id="dt-logs-cnt" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-extrabold">0</span>
-              </div>
-              <div class="flex items-center gap-2">
-                ${['전체', '불출', '반납'].map(t => `
-                  <button type="button" data-dt-ltype="${t}" onclick="if(typeof logsTypeFilter!=='undefined'){logsTypeFilter='${t}';} window.dtUpdateLogsTable();"
-                    class="dt-ltype-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${curType === t ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${t}</button>
-                `).join('')}
-                <button type="button" onclick="exportLogsCsv()"
-                  class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm ml-1">📥 엑셀(CSV) 다운로드</button>
+          <div class="dt-card">
+            <div class="dt-card-head">
+              <h2 class="dt-card-title">📋 전체 불출·반납 대장 <span id="dt-logs-cnt" class="dt-count-pill">0건</span></h2>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                ${['전체', '불출', '반납'].map(t => `<button type="button" class="dt-chip ${dtLogFilter === t ? 'is-active' : ''}" data-dt-action="filterLog" data-dt-ltype="${t}">${t}</button>`).join('')}
+                <button type="button" class="dt-btn dt-btn-sm dt-btn-green" data-dt-action="exportLogsCsv">📥 엑셀(CSV) 다운로드</button>
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
+            <div class="dt-table-wrap">
+              <table class="dt-table">
                 <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500">
-                    <th class="py-2.5 px-4">일시</th>
-                    <th class="py-2.5 px-3">구분</th>
-                    <th class="py-2.5 px-3">유형</th>
-                    <th class="py-2.5 px-3">장비명 (ID)</th>
-                    <th class="py-2.5 px-3">담당 대원</th>
-                    <th class="py-2.5 px-3">출동 / 훈련 목적</th>
-                    <th class="py-2.5 px-4">비고</th>
+                  <tr>
+                    <th>일시</th>
+                    <th>구분</th>
+                    <th>유형</th>
+                    <th>장비명 (ID)</th>
+                    <th>담당 대원</th>
+                    <th>출동 / 훈련 목적</th>
+                    <th>비고</th>
                   </tr>
                 </thead>
-                <tbody id="dt-logs-tbody" class="divide-y divide-slate-100"></tbody>
+                <tbody id="dt-logs-tbody"></tbody>
               </table>
             </div>
           </div>
         `;
       }
 
-      window.dtUpdateLogsTable = function () {
-        try {
-          const curType = typeof logsTypeFilter !== 'undefined' ? logsTypeFilter : '전체';
-          const q = (typeof logsSearchQuery !== 'undefined' ? logsSearchQuery : '').trim().toLowerCase();
-          document.querySelectorAll('.dt-ltype-btn').forEach(b => {
-            const active = b.dataset.dtLtype === curType;
-            b.className = `dt-ltype-btn px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-          });
-          const tbody = document.getElementById('dt-logs-tbody');
-          const cntEl = document.getElementById('dt-logs-cnt');
-          if (!tbody) return;
-
-          const filtered = (safeState().logs || []).filter(log => {
-            if (curType !== '전체' && log.type !== curType) return false;
-            if (!q) return true;
-            return [log.equipName, log.equipId, log.member, log.purpose, log.note].some(v => (v || '').toLowerCase().includes(q));
-          });
-          if (cntEl) cntEl.textContent = `${filtered.length}건`;
-          if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-xs text-slate-400">기록된 불출·반납 이력이 없습니다.</td></tr>`;
-            return;
-          }
-          tbody.innerHTML = filtered.map(log => `
-            <tr class="hover:bg-slate-50">
-              <td class="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">${safeEsc(log.time)}</td>
-              <td class="py-3 px-3 whitespace-nowrap">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${log.type === '불출' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${safeEsc(log.type)}</span>
-              </td>
-              <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${safeEsc(log.mode || '-')}</td>
-              <td class="py-3 px-3 font-extrabold text-slate-900">${safeEsc(log.equipName)} <span class="font-mono font-normal text-[10px] text-slate-400">(${safeEsc(log.equipId)})</span></td>
-              <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">${safeEsc(log.member)}</td>
-              <td class="py-3 px-3 text-slate-700">${safeEsc(log.purpose || '-')}</td>
-              <td class="py-3 px-4 text-slate-500">${safeEsc(log.note || '-')}</td>
-            </tr>
-          `).join('');
-        } catch (err) {
-          console.warn('[STAY UP Desktop] dtUpdateLogsTable 오류:', err);
+      function updateLogsTable() {
+        const tbody = document.getElementById('dt-logs-tbody');
+        const cntEl = document.getElementById('dt-logs-cnt');
+        if (!tbody) return;
+        document.querySelectorAll('.dt-chip[data-dt-ltype]').forEach(b => {
+          b.classList.toggle('is-active', b.dataset.dtLtype === dtLogFilter);
+        });
+        const q = dtSearchVal.trim().toLowerCase();
+        const filtered = (safeState().logs || []).filter(log => {
+          if (dtLogFilter !== '전체' && log.type !== dtLogFilter) return false;
+          if (!q) return true;
+          return [log.equipName, log.equipId, log.member, log.purpose, log.note].some(v => (v || '').toLowerCase().includes(q));
+        });
+        if (cntEl) cntEl.textContent = `${filtered.length}건`;
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="dt-empty">기록된 불출·반납 이력이 없습니다.</td></tr>`;
+          return;
         }
-      };
+        tbody.innerHTML = filtered.map(log => `
+          <tr>
+            <td class="dt-mono">${esc(log.time)}</td>
+            <td class="dt-nowrap">
+              <span style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;${log.type === '불출' ? 'background:#FEF2F2;color:#DC2626;border:1px solid #FECACA;' : 'background:#ECFDF5;color:#059669;border:1px solid #A7F3D0;'}">${esc(log.type)}</span>
+            </td>
+            <td class="dt-nowrap" style="color:#64748B;">${esc(log.mode || '-')}</td>
+            <td><strong>${esc(log.equipName)}</strong> <span class="dt-mono">(${esc(log.equipId)})</span></td>
+            <td class="dt-nowrap" style="font-weight:700;">${esc(log.member)}</td>
+            <td>${esc(log.purpose || '-')}</td>
+            <td style="color:#64748B;">${esc(log.note || '-')}</td>
+          </tr>
+        `).join('');
+      }
 
-      function renderDesktopAdminShell() {
+      function renderAdminShell() {
         const members = Array.isArray(safeState().members) ? safeState().members : [];
         const pendingMembers = members.filter(m => m.status === 'pending');
         const approvedMembers = members.filter(m => m.status === 'approved');
         const manager = safeIsManager();
         const topAdmin = safeIsTopAdmin();
-        const curShareMode = typeof shareMode !== 'undefined' ? shareMode : 'invite';
         const me = safeMe();
 
         return `
-          <div class="space-y-5">
-            <div class="grid grid-cols-12 gap-5 items-start">
-              <div class="col-span-6 space-y-5">
-                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-                  <div class="flex items-center justify-between gap-2">
+          <div class="dt-stack">
+            <div class="dt-two-col">
+              <div class="dt-stack">
+                <div class="dt-card dt-card-pad" style="display:flex;flex-direction:column;gap:12px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                     <div>
-                      <h3 class="text-sm font-extrabold text-slate-900">📤 외부 공유 (카톡 · 메일 · 접속 QR)</h3>
-                      <p class="text-[11px] text-slate-500 mt-0.5">앱 초대 링크 또는 실시간 장비 현황 보고서를 외부로 전송합니다.</p>
+                      <h3 class="dt-card-title">📤 외부 공유 (카톡 · 메일 · 접속 QR)</h3>
+                      <p style="font-size:11px;color:#64748B;margin:3px 0 0;">앱 초대 링크 또는 실시간 장비 현황 보고서를 전송합니다.</p>
                     </div>
-                    <button type="button" onclick="if(typeof openAppUrlQrModal==='function'){openAppUrlQrModal();}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold whitespace-nowrap">📱 접속 QR</button>
+                    <button type="button" class="dt-btn dt-btn-sm dt-btn-gray" data-dt-action="openAppUrlQrModal">📱 접속 QR</button>
                   </div>
-                  <div class="flex gap-1.5 p-1 bg-slate-100 rounded-xl">
-                    <button id="share-mode-invite" type="button" onclick="if(typeof setShareMode==='function'){setShareMode('invite');}" class="flex-1 py-2 rounded-lg text-xs font-extrabold transition ${curShareMode === 'invite' ? 'bg-slate-900 text-white' : 'text-slate-600'}">🔗 앱 초대 링크</button>
-                    <button id="share-mode-status" type="button" onclick="if(typeof setShareMode==='function'){setShareMode('status');}" class="flex-1 py-2 rounded-lg text-xs font-extrabold transition ${curShareMode === 'status' ? 'bg-red-600 text-white' : 'text-slate-600'}">📊 실시간 현황 보고</button>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#F1F5F9;padding:4px;border-radius:10px;">
+                    <button id="dt-share-invite-btn" type="button" class="dt-btn dt-btn-sm ${dtShareModeLocal === 'invite' ? 'dt-btn-navy' : 'dt-btn-gray'}" data-dt-action="setShareMode" data-dt-mode="invite">🔗 앱 초대 링크</button>
+                    <button id="dt-share-status-btn" type="button" class="dt-btn dt-btn-sm ${dtShareModeLocal === 'status' ? 'dt-btn-red' : 'dt-btn-gray'}" data-dt-action="setShareMode" data-dt-mode="status">📊 실시간 현황 보고</button>
                   </div>
-                  <pre id="share-preview-box" class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 whitespace-pre-wrap break-all max-h-28 overflow-y-auto font-sans leading-relaxed"></pre>
-                  <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="if(typeof nativeSharePayload==='function'){nativeSharePayload();}" class="py-2.5 rounded-xl bg-[#FEE500] hover:bg-[#FADA0A] text-[#191919] text-xs font-extrabold">💬 카톡·공유</button>
-                    <button type="button" onclick="if(typeof emailSharePayload==='function'){emailSharePayload();}" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold">✉️ 이메일</button>
-                    <button type="button" onclick="if(typeof copySharePayload==='function'){copySharePayload();}" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">📋 복사</button>
+                  <pre id="share-preview-box" class="dt-share-pre"></pre>
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                    <button type="button" class="dt-btn dt-btn-kakao" data-dt-action="nativeSharePayload">💬 카톡·공유</button>
+                    <button type="button" class="dt-btn dt-btn-blue" data-dt-action="emailSharePayload">✉️ 이메일</button>
+                    <button type="button" class="dt-btn dt-btn-navy" data-dt-action="copySharePayload">📋 복사</button>
                   </div>
-                </section>
+                </div>
 
-                <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-                  <h3 class="text-sm font-extrabold text-slate-900">⚙️ 시스템 및 장비 설정</h3>
-                  <div class="grid grid-cols-2 gap-2.5">
+                <div class="dt-card dt-card-pad" style="display:flex;flex-direction:column;gap:12px;">
+                  <h3 class="dt-card-title">⚙️ 시스템 및 장비 설정</h3>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     ${manager ? `
-                      <button type="button" onclick="openEquipFormModal()" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">➕ 신규 장비 등록</button>
-                      <button type="button" onclick="printAllQrLabels()" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">🖨️ 전체 QR 인쇄</button>
+                      <button type="button" class="dt-btn dt-btn-red" data-dt-action="openEquipFormModal">➕ 신규 장비 등록</button>
+                      <button type="button" class="dt-btn dt-btn-navy" data-dt-action="printAllQrLabels">🖨️ 전체 QR 인쇄</button>
                     ` : ''}
-                    <button type="button" onclick="openChangePinModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">🔐 내 PIN 변경${topAdmin ? '·관리자' : ''}</button>
-                    <button type="button" onclick="openFirebaseModal()" class="py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold">☁️ 클라우드 동기화</button>
+                    <button type="button" class="dt-btn dt-btn-gray" data-dt-action="openChangePinModal">🔐 내 PIN 변경${topAdmin ? '·관리자' : ''}</button>
+                    <button type="button" class="dt-btn dt-btn-soft-indigo" data-dt-action="openFirebaseModal">☁️ 클라우드 동기화</button>
                   </div>
-                  ${topAdmin ? `<button type="button" onclick="confirmResetSampleData()" class="w-full py-2 rounded-xl bg-slate-50 hover:bg-red-50 text-slate-500 hover:text-red-700 border border-slate-200 text-xs font-bold">🔄 샘플 데이터로 초기화</button>` : ''}
-                </section>
+                  ${topAdmin ? `<button type="button" class="dt-btn dt-btn-gray" data-dt-action="confirmResetSampleData">🔄 샘플 데이터로 초기화</button>` : ''}
+                </div>
               </div>
 
-              <div class="col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-                <div class="flex items-center justify-between">
-                  <h3 class="text-sm font-extrabold text-slate-900">👥 대원 관리 · 가입 승인 (${approvedMembers.length}명)</h3>
-                  <button type="button" onclick="openSignupModal()" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold">+ 대원 등록</button>
+              <div class="dt-card dt-card-pad" style="display:flex;flex-direction:column;gap:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <h3 class="dt-card-title">👥 대원 관리 · 가입 승인 <span class="dt-count-pill">${approvedMembers.length}명</span></h3>
+                  <button type="button" class="dt-btn dt-btn-sm dt-btn-soft-red" data-dt-action="openSignupModal">+ 대원 등록</button>
                 </div>
                 ${manager && pendingMembers.length > 0 ? `
-                  <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
-                    <p class="text-xs font-extrabold text-amber-900">⏳ 회원가입 승인 대기 (${pendingMembers.length}명)</p>
+                  <div class="dt-alert-box" style="padding:12px;">
+                    <strong style="font-size:12px;color:#78350F;">⏳ 회원가입 승인 대기 (${pendingMembers.length}명)</strong>
                     ${pendingMembers.map(m => `
-                      <div class="bg-white rounded-lg p-2.5 border border-amber-200 flex items-center justify-between gap-2">
+                      <div style="background:#FFF;border:1px solid #FDE68A;border-radius:9px;padding:9px 11px;margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
                         <div>
-                          <p class="text-xs font-extrabold text-slate-900">${safeEsc(m.rank)} ${safeEsc(m.name)}</p>
-                          <p class="text-[11px] text-slate-500">${safeEsc(m.dept)}</p>
+                          <div style="font-size:12px;font-weight:800;">${esc(m.rank)} ${esc(m.name)}</div>
+                          <div style="font-size:11px;color:#64748B;">${esc(m.dept)}</div>
                         </div>
-                        <div class="flex gap-1.5">
-                          <button type="button" onclick="approveMember('${safeEsc(m.id)}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">승인</button>
-                          <button type="button" onclick="rejectMember('${safeEsc(m.id)}')" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">반려</button>
+                        <div style="display:flex;gap:6px;">
+                          <button type="button" class="dt-btn dt-btn-sm dt-btn-green" data-dt-action="approveMember" data-dt-id="${esc(m.id)}">승인</button>
+                          <button type="button" class="dt-btn dt-btn-sm dt-btn-gray" data-dt-action="rejectMember" data-dt-id="${esc(m.id)}">반려</button>
                         </div>
                       </div>
                     `).join('')}
                   </div>
                 ` : ''}
-                <div class="max-h-[380px] overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-xl">
+                <div class="dt-member-list">
                   ${approvedMembers.map(m => `
-                    <div class="p-3 flex items-center justify-between gap-2 hover:bg-slate-50">
-                      <div class="min-w-0">
-                        <div class="flex items-center gap-1.5">
-                          <span class="text-xs font-extrabold text-slate-900">${safeEsc(m.rank)} ${safeEsc(m.name)}</span>
+                    <div class="dt-member-row">
+                      <div style="min-width:0;">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                          <strong style="font-size:13px;color:#0F172A;">${esc(m.rank)} ${esc(m.name)}</strong>
                           ${safeAuthBadge(m.authority, true)}
-                          ${m.role ? `<span class="text-[11px] font-bold text-slate-500">· ${safeEsc(m.role)}</span>` : ''}
+                          ${m.role ? `<span style="font-size:11px;color:#64748B;font-weight:700;">· ${esc(m.role)}</span>` : ''}
                         </div>
-                        <p class="text-[11px] text-slate-400 truncate mt-0.5">${safeEsc(m.dept)}</p>
+                        <div style="font-size:11px;color:#94A3B8;margin-top:2px;">${esc(m.dept)}</div>
                       </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        ${safeCanEditMember(m.id) ? `<button type="button" onclick="openEditMemberModal('${safeEsc(m.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">수정</button>` : ''}
-                        ${manager && safeCanEditMember(m.id) && (!me || m.id !== me.id) ? `<button type="button" onclick="confirmDeleteMember('${safeEsc(m.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-[11px] font-bold">삭제</button>` : ''}
+                      <div style="display:flex;gap:6px;flex-shrink:0;">
+                        ${safeCanEditMember(m.id) ? `<button type="button" class="dt-btn dt-btn-sm dt-btn-gray" data-dt-action="openEditMemberModal" data-dt-id="${esc(m.id)}">수정</button>` : ''}
+                        ${manager && safeCanEditMember(m.id) && (!me || m.id !== me.id) ? `<button type="button" class="dt-btn dt-btn-sm dt-btn-soft-red" data-dt-action="confirmDeleteMember" data-dt-id="${esc(m.id)}">삭제</button>` : ''}
                       </div>
                     </div>
                   `).join('')}
@@ -5306,79 +5686,140 @@
             </div>
 
             ${manager ? `
-              <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2">
-                    <h3 class="text-sm font-extrabold text-slate-900">🛠️ 등록 장비 관리</h3>
-                    <span id="dt-admin-cnt" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-extrabold">0</span>
-                  </div>
-                  <button type="button" onclick="openEquipFormModal()" class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">+ 신규 장비 등록</button>
+              <div class="dt-card">
+                <div class="dt-card-head">
+                  <h3 class="dt-card-title">🛠️ 등록 장비 관리 <span id="dt-admin-cnt" class="dt-count-pill">0점</span></h3>
+                  <button type="button" class="dt-btn dt-btn-sm dt-btn-red" data-dt-action="openEquipFormModal">+ 신규 장비 등록</button>
                 </div>
-                <div class="overflow-x-auto">
-                  <table class="w-full text-left border-collapse text-xs">
+                <div class="dt-table-wrap">
+                  <table class="dt-table">
                     <thead>
-                      <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500">
-                        <th class="py-2.5 px-4">장비 ID</th>
-                        <th class="py-2.5 px-3">상태</th>
-                        <th class="py-2.5 px-3">장비명</th>
-                        <th class="py-2.5 px-3">카테고리 / 세트</th>
-                        <th class="py-2.5 px-3">보관 위치</th>
-                        <th class="py-2.5 px-4 text-right">관리</th>
+                      <tr>
+                        <th>장비 ID</th>
+                        <th>상태</th>
+                        <th>장비명</th>
+                        <th>카테고리 / 세트</th>
+                        <th>보관 위치</th>
+                        <th class="dt-right">관리</th>
                       </tr>
                     </thead>
-                    <tbody id="dt-admin-tbody" class="divide-y divide-slate-100"></tbody>
+                    <tbody id="dt-admin-tbody"></tbody>
                   </table>
                 </div>
-              </section>
+              </div>
             ` : ''}
           </div>
         `;
       }
 
-      window.dtUpdateAdminTable = function () {
-        try {
-          const tbody = document.getElementById('dt-admin-tbody');
-          const cntEl = document.getElementById('dt-admin-cnt');
-          if (!tbody) return;
-          const q = (typeof adminSearchQuery !== 'undefined' ? adminSearchQuery : '').trim().toLowerCase();
-          const setCats = safeSetCats();
-          const filtered = (safeState().equipment || []).filter(e => {
-            if (!q) return true;
-            return [e.name, e.id, e.category, e.location].some(v => (v || '').toLowerCase().includes(q));
-          });
-          if (cntEl) cntEl.textContent = `${filtered.length}점`;
-          if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">검색 결과가 없습니다.</td></tr>`;
-            return;
-          }
-          tbody.innerHTML = filtered.map(item => {
-            const canSet = setCats.includes(item.category);
-            const setLen = Array.isArray(item.setItems) ? item.setItems.length : 0;
-            return `
-              <tr class="hover:bg-slate-50">
-                <td class="py-3 px-4 font-mono text-[11px] font-bold text-slate-500 whitespace-nowrap">${safeEsc(item.id)}</td>
-                <td class="py-3 px-3 whitespace-nowrap">${safeStatusBadge(item.status)}</td>
-                <td class="py-3 px-3 font-extrabold text-slate-900">${safeIcon(item.category)} ${safeEsc(item.name)}</td>
-                <td class="py-3 px-3 whitespace-nowrap">
-                  <span class="text-slate-600">${safeEsc(item.category)}</span>
-                  ${setLen > 0 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-extrabold">세트 ${setLen}</span>` : ''}
-                </td>
-                <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${safeEsc(item.location || '-')}</td>
-                <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-                  ${canSet ? `<button type="button" onclick="openSetConfigModal('${safeEsc(item.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-extrabold">세트</button>` : ''}
-                  <button type="button" onclick="openSpecsModal('${safeEsc(item.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">제원</button>
-                  <button type="button" onclick="openEquipFormModal('${safeEsc(item.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold">수정</button>
-                  <button type="button" onclick="confirmDeleteEquip('${safeEsc(item.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-extrabold">삭제</button>
-                </td>
-              </tr>
-            `;
-          }).join('');
-        } catch (err) {
-          console.warn('[STAY UP Desktop] dtUpdateAdminTable 오류:', err);
+      function updateAdminTable() {
+        const tbody = document.getElementById('dt-admin-tbody');
+        const cntEl = document.getElementById('dt-admin-cnt');
+        if (!tbody) return;
+        const q = dtSearchVal.trim().toLowerCase();
+        const setCats = safeSetCats();
+        const filtered = (safeState().equipment || []).filter(e => {
+          if (!q) return true;
+          return [e.name, e.id, e.category, e.location].some(v => (v || '').toLowerCase().includes(q));
+        });
+        if (cntEl) cntEl.textContent = `${filtered.length}점`;
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="dt-empty">검색 결과가 없습니다.</td></tr>`;
+          return;
         }
-      };
+        tbody.innerHTML = filtered.map(item => {
+          const canSet = setCats.includes(item.category);
+          const setLen = Array.isArray(item.setItems) ? item.setItems.length : 0;
+          return `
+            <tr>
+              <td class="dt-mono">${esc(item.id)}</td>
+              <td class="dt-nowrap">${safeStatusBadge(item.status)}</td>
+              <td style="font-weight:800;color:#0F172A;">${safeIcon(item.category)} ${esc(item.name)}</td>
+              <td class="dt-nowrap">
+                <span>${esc(item.category)}</span>
+                ${setLen > 0 ? `<span style="margin-left:6px;padding:2px 7px;border-radius:6px;background:#EEF2FF;color:#4338CA;border:1px solid #C7D2FE;font-size:10px;font-weight:800;">세트 ${setLen}</span>` : ''}
+              </td>
+              <td class="dt-nowrap">${esc(item.location || '-')}</td>
+              <td class="dt-right dt-nowrap">
+                ${canSet ? `<button type="button" class="dt-btn dt-btn-sm dt-btn-soft-amber" data-dt-action="openSetConfigModal" data-dt-id="${esc(item.id)}">세트</button>` : ''}
+                <button type="button" class="dt-btn dt-btn-sm dt-btn-soft-indigo" style="margin-left:4px;" data-dt-action="openSpecsModal" data-dt-id="${esc(item.id)}">제원</button>
+                <button type="button" class="dt-btn dt-btn-sm dt-btn-gray" style="margin-left:4px;" data-dt-action="openEquipFormModal" data-dt-id="${esc(item.id)}">수정</button>
+                <button type="button" class="dt-btn dt-btn-sm dt-btn-soft-red" style="margin-left:4px;" data-dt-action="confirmDeleteEquip" data-dt-id="${esc(item.id)}">삭제</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
 
-      // 2. 기존 핵심 함수 안전 래핑 (오류 발생 시 즉시 원래 모바일 렌더러로 폴백)
+      // ---- 5. 중앙 이벤트 위임 (모든 데스크탑 버튼 클릭 100% 보장) ----
+      document.addEventListener('click', function (e) {
+        const el = e.target.closest('[data-dt-action]');
+        if (!el) return;
+        const action = el.dataset.dtAction;
+        const id = el.dataset.dtId || null;
+
+        switch (action) {
+          case 'switchTab':
+            dtCall('switchTab', el.dataset.dtTab || 'home');
+            break;
+          case 'filterCat':
+            dtCatFilter = el.dataset.dtCat || '전체';
+            updateListTable();
+            break;
+          case 'filterLog':
+            dtLogFilter = el.dataset.dtLtype || '전체';
+            updateLogsTable();
+            break;
+          case 'switchMember':
+            dtCall('lockApp', true);
+            break;
+          case 'lockScreen':
+            dtCall('lockApp', false);
+            break;
+          case 'setShareMode':
+            dtShareModeLocal = el.dataset.dtMode || 'invite';
+            dtCall('setShareMode', dtShareModeLocal);
+            {
+              const b1 = document.getElementById('dt-share-invite-btn');
+              const b2 = document.getElementById('dt-share-status-btn');
+              if (b1 && b2) {
+                b1.className = `dt-btn dt-btn-sm ${dtShareModeLocal === 'invite' ? 'dt-btn-navy' : 'dt-btn-gray'}`;
+                b2.className = `dt-btn dt-btn-sm ${dtShareModeLocal === 'status' ? 'dt-btn-red' : 'dt-btn-gray'}`;
+              }
+            }
+            break;
+          default:
+            if (id) dtCall(action, id);
+            else dtCall(action);
+            break;
+        }
+      });
+
+      // ---- 6. 기존 렌더링 함수 안전 후킹 + 로그인 직후 자동 감지 ----
+      function renderDesktopView() {
+        mountDesktopShell();
+        syncDesktopChrome();
+        const main = document.getElementById('main-content') || document.querySelector('main');
+        if (!main) return false;
+        const tab = safeTab();
+        if (tab === 'home') {
+          main.innerHTML = renderHome();
+        } else if (tab === 'list') {
+          main.innerHTML = renderListShell();
+          updateListTable();
+        } else if (tab === 'logs') {
+          main.innerHTML = renderLogsShell();
+          updateLogsTable();
+        } else if (tab === 'admin') {
+          main.innerHTML = renderAdminShell();
+          updateAdminTable();
+          dtCall('updateSharePreview');
+        } else {
+          return false;
+        }
+        return true;
+      }
+
       const _origRenderCurrentTab = window.renderCurrentTab;
       const _origUpdateHeader = window.updateHeaderMemberInfo;
       const _origUpdateSync = window.updateSyncBadge;
@@ -5391,31 +5832,9 @@
             return _origRenderCurrentTab();
           }
           try {
-            const main = document.getElementById('main-content');
-            if (!main) return _origRenderCurrentTab();
-            const gSearch = document.getElementById('dt-global-search');
-            const tab = safeTab();
-
-            if (tab === 'home') {
-              main.innerHTML = renderDesktopHome();
-            } else if (tab === 'list') {
-              main.innerHTML = renderDesktopListShell();
-              if (gSearch && typeof listSearchQuery !== 'undefined') gSearch.value = listSearchQuery;
-              window.dtUpdateListTable();
-            } else if (tab === 'logs') {
-              main.innerHTML = renderDesktopLogsShell();
-              if (gSearch && typeof logsSearchQuery !== 'undefined') gSearch.value = logsSearchQuery;
-              window.dtUpdateLogsTable();
-            } else if (tab === 'admin') {
-              main.innerHTML = renderDesktopAdminShell();
-              if (gSearch && typeof adminSearchQuery !== 'undefined') gSearch.value = adminSearchQuery;
-              window.dtUpdateAdminTable();
-              if (typeof updateSharePreview === 'function') updateSharePreview();
-            } else {
-              return _origRenderCurrentTab();
-            }
+            if (!renderDesktopView()) return _origRenderCurrentTab();
           } catch (err) {
-            console.warn('[STAY UP Desktop] 데스크탑 렌더링 폴백:', err);
+            console.warn('[STAY UP Desktop] 렌더링 폴백:', err);
             return _origRenderCurrentTab();
           }
         };
@@ -5437,20 +5856,32 @@
       }
 
       window.addEventListener('resize', () => {
-        try {
-          const nowDesktop = isDesktopView();
-          if (nowDesktop !== dtLastIsDesktop) {
-            dtLastIsDesktop = nowDesktop;
-            if (safeMe() && typeof window.renderCurrentTab === 'function') {
-              window.renderCurrentTab();
-            }
+        const nowDesktop = isDesktopView();
+        if (nowDesktop !== dtLastIsDesktop) {
+          dtLastIsDesktop = nowDesktop;
+          if (safeMe() && typeof window.renderCurrentTab === 'function') {
+            window.renderCurrentTab();
           }
-        } catch (e) {}
+        }
       });
 
       window.addEventListener('DOMContentLoaded', () => {
         mountDesktopShell();
         syncDesktopChrome();
+        // 로그인 완료로 #app-shell이 화면에 나타나는 순간 즉시 데스크탑 UI 보장
+        const shell = document.getElementById('app-shell');
+        if (shell) {
+          const obs = new MutationObserver(() => {
+            if (!shell.classList.contains('hidden') && isDesktopView()) {
+              mountDesktopShell();
+              syncDesktopChrome();
+              if (!document.querySelector('#main-content .dt-stack, #main-content .dt-card')) {
+                renderDesktopView();
+              }
+            }
+          });
+          obs.observe(shell, { attributes: true, attributeFilter: ['class'] });
+        }
       });
     })();
   </script>
