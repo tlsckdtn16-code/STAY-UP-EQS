@@ -4492,12 +4492,12 @@
       setTimeout(injectShareCardIfAdmin, 400);
     })();
   </script>
-   <!-- =========================================================================
-       STAY UP 데스크탑 1안 (엔터프라이즈 어드민형) v4 · 실제 앱 버튼 100% 직결본
-       - 1024px 미만(스마트폰): 기존 모바일 UI 100% 그대로 유지
+  <!-- =========================================================================
+       STAY UP 데스크탑 1안 (엔터프라이즈 어드민형) v5 · 무한루프 제거/안정화 완성본
+       - 1024px 미만(스마트폰): 기존 모바일 UI 100% 그대로 유지 (간섭 0%)
        - 1024px 이상(PC): 좌측 사이드바 + 상단 탑바 + 깔끔한 2열 데스크탑 워크스페이스
        ========================================================================= -->
-  <style id="stayup-desktop-v4-style">
+  <style id="stayup-desktop-v5-style">
     #desktop-sidebar,
     #desktop-topbar {
       display: none !important;
@@ -4785,7 +4785,6 @@
       #admin-managed-list > * {
         margin-top: 0 !important;
       }
-      /* 검색 결과 없음 등 단독 메시지는 2열 전체 너비 사용 */
       #list-results-box > :only-child,
       #logs-results-box > :only-child,
       #admin-managed-list > :only-child {
@@ -4800,8 +4799,12 @@
     }
   </style>
 
-  <script id="stayup-desktop-v4-script">
+  <script id="stayup-desktop-v5-script">
     (function () {
+      let lastActiveKey = '';
+      let lastUserText = '';
+      let lastSyncRaw = '';
+
       // 실제 앱의 원본 하단 네비게이션 버튼 찾기
       function findOriginalNavBtn(key) {
         const nav = document.querySelector('#app-shell > nav') || document.querySelector('nav');
@@ -4813,7 +4816,7 @@
             nav.querySelectorAll('button')[2] || null
           );
         }
-        const byData = nav.querySelector(`button[data-tab="${key}"]`);
+        const byData = nav.querySelector('button[data-tab="' + key + '"]');
         if (byData) return byData;
         const labelMap = { home: '홈', list: '장비', logs: '불출', admin: '관리' };
         const kw = labelMap[key] || '';
@@ -4844,169 +4847,185 @@
         return null;
       }
 
-      // 데스크탑 사이드바 & 상단바 생성 (기존 DOM과 충돌 없이 1회만 삽입)
+      // 데스크탑 사이드바 & 상단바 생성 (1회만 안전하게 삽입)
       function mountDesktopFrame() {
-        const appShell = document.getElementById('app-shell');
-        const mainEl = document.getElementById('main-content') || document.querySelector('main');
-        if (!appShell || !mainEl || document.getElementById('desktop-sidebar')) return;
-        if (mainEl.parentNode !== appShell) return;
+        try {
+          const appShell = document.getElementById('app-shell');
+          const mainEl = document.getElementById('main-content') || document.querySelector('main');
+          if (!appShell || !mainEl || document.getElementById('desktop-sidebar')) return;
+          if (mainEl.parentNode !== appShell) return;
 
-        const sidebar = document.createElement('aside');
-        sidebar.id = 'desktop-sidebar';
-        sidebar.innerHTML = `
-          <div class="dt-brand">
-            <div class="dt-brand-logo">🚒</div>
-            <div>
-              <h1 class="dt-brand-title">STAY UP</h1>
-              <p class="dt-brand-sub">전북소방 드론팀 통합 관리</p>
+          const sidebar = document.createElement('aside');
+          sidebar.id = 'desktop-sidebar';
+          sidebar.innerHTML = `
+            <div class="dt-brand">
+              <div class="dt-brand-logo">🚒</div>
+              <div>
+                <h1 class="dt-brand-title">STAY UP</h1>
+                <p class="dt-brand-sub">전북소방 드론팀 통합 관리</p>
+              </div>
             </div>
-          </div>
 
-          <div class="dt-nav-list">
-            <button type="button" class="dt-nav-btn" data-dt-nav="home">
-              <span class="dt-nav-ico">🏠</span>
-              <span class="dt-nav-txt">통합 대시보드</span>
-            </button>
-            <button type="button" class="dt-nav-btn" data-dt-nav="list">
-              <span class="dt-nav-ico">🚁</span>
-              <span class="dt-nav-txt">장비 목록</span>
-            </button>
-            <button type="button" class="dt-nav-btn" data-dt-nav="logs">
-              <span class="dt-nav-ico">📋</span>
-              <span class="dt-nav-txt">불출·반납 대장</span>
-            </button>
-            <button type="button" class="dt-nav-btn" data-dt-nav="admin">
-              <span class="dt-nav-ico">⚙️</span>
-              <span class="dt-nav-txt">관리 · 등록 · 공유</span>
-            </button>
+            <div class="dt-nav-list">
+              <button type="button" class="dt-nav-btn is-active" data-dt-nav="home">
+                <span class="dt-nav-ico">🏠</span>
+                <span class="dt-nav-txt">통합 대시보드</span>
+              </button>
+              <button type="button" class="dt-nav-btn" data-dt-nav="list">
+                <span class="dt-nav-ico">🚁</span>
+                <span class="dt-nav-txt">장비 목록</span>
+              </button>
+              <button type="button" class="dt-nav-btn" data-dt-nav="logs">
+                <span class="dt-nav-ico">📋</span>
+                <span class="dt-nav-txt">불출·반납 대장</span>
+              </button>
+              <button type="button" class="dt-nav-btn" data-dt-nav="admin">
+                <span class="dt-nav-ico">⚙️</span>
+                <span class="dt-nav-txt">관리 · 등록 · 공유</span>
+              </button>
 
-            <div class="dt-nav-divider"></div>
+              <div class="dt-nav-divider"></div>
 
-            <button type="button" class="dt-nav-btn" data-dt-hdr="members">
-              <span class="dt-nav-ico">👥</span>
-              <span class="dt-nav-txt">대원 정보 · 개인기체</span>
-            </button>
-            <button type="button" class="dt-nav-qr" data-dt-nav="qr">
-              <span class="dt-nav-ico">📷</span>
-              <span class="dt-nav-txt">즉시 QR 스캔</span>
-            </button>
-          </div>
-
-          <div class="dt-side-footer">
-            <div class="dt-user-box">
-              <div class="dt-user-avatar">👨‍🚒</div>
-              <div id="dt-user-mirror" style="min-width:0;flex:1;line-height:1.35;">로그인 대기</div>
+              <button type="button" class="dt-nav-btn" data-dt-hdr="members">
+                <span class="dt-nav-ico">👥</span>
+                <span class="dt-nav-txt">대원 정보 · 개인기체</span>
+              </button>
+              <button type="button" class="dt-nav-qr" data-dt-nav="qr">
+                <span class="dt-nav-ico">📷</span>
+                <span class="dt-nav-txt">즉시 QR 스캔</span>
+              </button>
             </div>
-            <div class="dt-footer-btns">
-              <button type="button" class="dt-footer-btn" data-dt-hdr="switch">🔄 대원 전환</button>
-              <button type="button" class="dt-footer-btn" data-dt-hdr="lock">🔒 잠금</button>
+
+            <div class="dt-side-footer">
+              <div class="dt-user-box">
+                <div class="dt-user-avatar">👨‍🚒</div>
+                <div id="dt-user-mirror" style="min-width:0;flex:1;line-height:1.35;">로그인 대기</div>
+              </div>
+              <div class="dt-footer-btns">
+                <button type="button" class="dt-footer-btn" data-dt-hdr="switch">🔄 대원 전환</button>
+                <button type="button" class="dt-footer-btn" data-dt-hdr="lock">🔒 잠금</button>
+              </div>
             </div>
-          </div>
-        `;
+          `;
 
-        const rightWrap = document.createElement('div');
-        rightWrap.id = 'desktop-right-wrap';
+          const rightWrap = document.createElement('div');
+          rightWrap.id = 'desktop-right-wrap';
 
-        const topbar = document.createElement('div');
-        topbar.id = 'desktop-topbar';
-        topbar.innerHTML = `
-          <h2 id="dt-topbar-title" class="dt-page-title">🏠 통합 대시보드</h2>
-          <div class="dt-top-actions">
-            <button id="dt-sync-mirror" type="button" class="dt-top-btn" data-dt-hdr="sync">💾 동기화 설정</button>
-            <button type="button" class="dt-top-btn" data-dt-hdr="members">👥 대원 조회</button>
-            <button type="button" class="dt-top-btn is-red" data-dt-nav="qr">📷 QR 스캔</button>
-          </div>
-        `;
+          const topbar = document.createElement('div');
+          topbar.id = 'desktop-topbar';
+          topbar.innerHTML = `
+            <h2 id="dt-topbar-title" class="dt-page-title">🏠 통합 대시보드</h2>
+            <div class="dt-top-actions">
+              <button id="dt-sync-mirror" type="button" class="dt-top-btn" data-dt-hdr="sync">💾 동기화 설정</button>
+              <button type="button" class="dt-top-btn" data-dt-hdr="members">👥 대원 조회</button>
+              <button type="button" class="dt-top-btn is-red" data-dt-nav="qr">📷 QR 스캔</button>
+            </div>
+          `;
 
-        appShell.insertBefore(sidebar, mainEl);
-        appShell.insertBefore(rightWrap, mainEl);
-        rightWrap.appendChild(topbar);
-        rightWrap.appendChild(mainEl);
+          appShell.insertBefore(sidebar, mainEl);
+          appShell.insertBefore(rightWrap, mainEl);
+          rightWrap.appendChild(topbar);
+          rightWrap.appendChild(mainEl);
+        } catch (e) {}
       }
 
-      // 사이드바 활성 탭 · 로그인 사용자 · 동기화 아이콘을 원본 앱 상태와 실시간 동기화
+      // 변경된 값만 가볍게 동기화 (PC 로그인 상태에서만 동작 · 무한루프 원천 차단)
       function syncDesktopUI() {
-        // 1) 활성 탭 동기화
-        const titleMap = {
-          home: '🏠 통합 대시보드',
-          list: '🚁 전체 장비 목록',
-          logs: '📋 불출 · 반납 대장',
-          admin: '⚙️ 관리 · 등록 · 외부 공유'
-        };
-        let activeKey = 'home';
-        ['home', 'list', 'logs', 'admin'].forEach(k => {
-          const origBtn = findOriginalNavBtn(k);
-          if (origBtn && (origBtn.className.includes('text-red-600') || origBtn.className.includes('font-extrabold'))) {
-            activeKey = k;
-          }
-        });
-        document.querySelectorAll('#desktop-sidebar .dt-nav-btn[data-dt-nav]').forEach(btn => {
-          btn.classList.toggle('is-active', btn.dataset.dtNav === activeKey);
-        });
-        const titleEl = document.getElementById('dt-topbar-title');
-        if (titleEl && titleMap[activeKey]) titleEl.textContent = titleMap[activeKey];
+        try {
+          if (window.innerWidth < 1024) return;
+          const appShell = document.getElementById('app-shell');
+          if (!appShell || appShell.classList.contains('hidden')) return;
 
-        // 2) 로그인 대원 정보 미러링
-        const origUser = document.getElementById('header-member-info');
-        const mirrorUser = document.getElementById('dt-user-mirror');
-        if (origUser && mirrorUser) {
-          const cleanText = origUser.textContent.replace(/👤/g, '').replace(/\s+/g, ' ').trim();
-          if (cleanText) mirrorUser.innerHTML = `<strong style="color:#fff;font-size:12px;">${cleanText}</strong>`;
-        }
-
-        // 3) Firebase 동기화 상태 미러링
-        const origSync = findOriginalHeaderBtn('sync');
-        const mirrorSync = document.getElementById('dt-sync-mirror');
-        if (origSync && mirrorSync) {
-          const txt = origSync.textContent.trim();
-          if (txt.includes('🟢')) {
-            mirrorSync.className = 'dt-top-btn is-live';
-            mirrorSync.textContent = '🟢 실시간 팀 공유 중';
-          } else if (txt.includes('🟡')) {
-            mirrorSync.className = 'dt-top-btn';
-            mirrorSync.textContent = '🟡 클라우드 연결 중...';
-          } else if (txt.includes('🔴')) {
-            mirrorSync.className = 'dt-top-btn is-red';
-            mirrorSync.textContent = '🔴 동기화 오류 확인';
-          } else {
-            mirrorSync.className = 'dt-top-btn';
-            mirrorSync.textContent = '💾 로컬 저장 모드';
+          if (!document.getElementById('desktop-sidebar')) {
+            mountDesktopFrame();
           }
-        }
+
+          // 1) 활성 탭 동기화
+          const titleMap = {
+            home: '🏠 통합 대시보드',
+            list: '🚁 전체 장비 목록',
+            logs: '📋 불출 · 반납 대장',
+            admin: '⚙️ 관리 · 등록 · 외부 공유'
+          };
+          let activeKey = 'home';
+          ['home', 'list', 'logs', 'admin'].forEach(k => {
+            const origBtn = findOriginalNavBtn(k);
+            if (origBtn && (origBtn.className.includes('text-red-600') || origBtn.className.includes('font-extrabold'))) {
+              activeKey = k;
+            }
+          });
+          if (activeKey !== lastActiveKey) {
+            lastActiveKey = activeKey;
+            document.querySelectorAll('#desktop-sidebar .dt-nav-btn[data-dt-nav]').forEach(btn => {
+              btn.classList.toggle('is-active', btn.dataset.dtNav === activeKey);
+            });
+            const titleEl = document.getElementById('dt-topbar-title');
+            if (titleEl && titleMap[activeKey]) titleEl.textContent = titleMap[activeKey];
+          }
+
+          // 2) 로그인 대원 정보 미러링 (변경 시에만 DOM 갱신)
+          const origUser = document.getElementById('header-member-info');
+          const mirrorUser = document.getElementById('dt-user-mirror');
+          if (origUser && mirrorUser) {
+            const cleanText = origUser.textContent.replace(/👤/g, '').replace(/\s+/g, ' ').trim();
+            if (cleanText && cleanText !== lastUserText) {
+              lastUserText = cleanText;
+              mirrorUser.textContent = cleanText;
+              mirrorUser.style.color = '#ffffff';
+              mirrorUser.style.fontWeight = '800';
+            }
+          }
+
+          // 3) Firebase 동기화 상태 미러링 (변경 시에만 DOM 갱신)
+          const origSync = findOriginalHeaderBtn('sync');
+          const mirrorSync = document.getElementById('dt-sync-mirror');
+          if (origSync && mirrorSync) {
+            const txt = origSync.textContent.trim();
+            if (txt !== lastSyncRaw) {
+              lastSyncRaw = txt;
+              if (txt.includes('🟢')) {
+                mirrorSync.className = 'dt-top-btn is-live';
+                mirrorSync.textContent = '🟢 실시간 팀 공유 중';
+              } else if (txt.includes('🟡')) {
+                mirrorSync.className = 'dt-top-btn';
+                mirrorSync.textContent = '🟡 클라우드 연결 중...';
+              } else if (txt.includes('🔴')) {
+                mirrorSync.className = 'dt-top-btn is-red';
+                mirrorSync.textContent = '🔴 동기화 오류 확인';
+              } else {
+                mirrorSync.className = 'dt-top-btn';
+                mirrorSync.textContent = '💾 로컬 저장 모드';
+              }
+            }
+          }
+        } catch (e) {}
       }
 
-      // 데스크탑 버튼 클릭 → 실제 원본 앱 버튼 즉시 실행 (100% 작동 보장)
+      // 데스크탑 버튼 클릭 → 실제 원본 앱 버튼 즉시 실행
       document.addEventListener('click', function (e) {
         const navTarget = e.target.closest('[data-dt-nav]');
         if (navTarget) {
           const orig = findOriginalNavBtn(navTarget.dataset.dtNav);
           if (orig) orig.click();
-          setTimeout(syncDesktopUI, 50);
+          setTimeout(syncDesktopUI, 60);
           return;
         }
         const hdrTarget = e.target.closest('[data-dt-hdr]');
         if (hdrTarget) {
           const orig = findOriginalHeaderBtn(hdrTarget.dataset.dtHdr);
           if (orig) orig.click();
-          setTimeout(syncDesktopUI, 50);
+          setTimeout(syncDesktopUI, 60);
         }
       });
 
-      // 앱 부팅 및 상태 변화 자동 감지
+      // 부팅 시 프레임 1회 배치 + 0.4초 간격 경량 동기화 (무한루프 불가)
       window.addEventListener('DOMContentLoaded', function () {
         mountDesktopFrame();
         syncDesktopUI();
-
-        const appShell = document.getElementById('app-shell');
-        if (appShell) {
-          const obs = new MutationObserver(() => {
-            mountDesktopFrame();
-            syncDesktopUI();
-          });
-          obs.observe(appShell, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-        }
+        setInterval(syncDesktopUI, 400);
       });
     })();
   </script>
+
 </body>
 </html>
